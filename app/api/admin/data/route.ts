@@ -8,14 +8,24 @@ import {
   getHomepageSections,
   getMediaItems,
 } from '@/lib/db/mock-data';
+import { requireCmsSession } from '@/lib/auth/cms-session';
 
 export async function GET(request: NextRequest) {
+  const auth = await requireCmsSession();
+  if (!auth.ok) {
+    return auth.response;
+  }
+
   try {
     const queryHotelId = request.nextUrl.searchParams.get('hotelId')?.trim();
     const cookieStore = await cookies();
-    let activeHotelId = queryHotelId || cookieStore.get('active_hotel_id')?.value;
+    let activeHotelId =
+      auth.session.role === 'super_admin'
+        ? queryHotelId || cookieStore.get('active_hotel_id')?.value
+        : auth.session.hotelId || cookieStore.get('active_hotel_id')?.value;
+
     if (!activeHotelId || activeHotelId === 'hotel-1784206393534') {
-      activeHotelId = 'theparphuket'; // Default to The Par Phuket consistently across dashboard
+      activeHotelId = 'theparphuket';
     }
 
     const hotel = await getHotelBySlug(activeHotelId);

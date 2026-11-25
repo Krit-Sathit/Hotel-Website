@@ -11,6 +11,7 @@ import {
 import { buildGoogleDirectionsUrl } from '@/lib/map-utils';
 import { resolveHotelHighlights } from '@/lib/hotel-seo-highlights';
 import { resolveTenantPrefix } from '@/lib/booking-engine';
+import { checkRateLimit, rateLimitExceededResponse } from '@/lib/security/rate-limit';
 
 const FLOWSTAY_API_BASE = (
   process.env.FLOWSTAY_API_URL ||
@@ -569,9 +570,17 @@ async function buildLocalConciergeReply(
 }
 
 export async function GET(request: NextRequest) {
-  const slug = request.nextUrl.searchParams.get('slug') || '';
-  if (!slug.trim()) {
-    return NextResponse.json({ error: 'Missing slug' }, { status: 400 });
+  const rl = checkRateLimit(request, 'hotel-chat-get', 30, 60_000);
+  if (!rl.allowed) {
+    return rateLimitExceededResponse(rl.retryAfterSec);
+  }
+
+  const slug = (request.nextUrl.searchParams.get('slug') || '').trim();
+  if (!slug || slug.length > 100) {
+    return NextResponse.json(
+      { error: 'Authentication required' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } }
+    );
   }
   const info = await lookupFlowStayHotel(slug);
   return NextResponse.json({
@@ -584,13 +593,23 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const rl = checkRateLimit(request, 'hotel-chat-post', 20, 60_000);
+  if (!rl.allowed) {
+    return rateLimitExceededResponse(rl.retryAfterSec);
+  }
+
   try {
     const body = await request.json();
     const action = body?.action === 'clear' ? 'clear' : 'send';
-    const slug = String(body?.slug || '').trim();
-    const sessionId = String(body?.sessionId || '').trim();
-    const message = String(body?.message || '').trim();
-    const history: ChatTurn[] = Array.isArray(body?.history) ? body.history : [];
+    const slug = String(body?.slug || '').trim().slice(0, 100);
+    const sessionId = String(body?.sessionId || '').trim().slice(0, 120);
+    const message = String(body?.message || '').trim().slice(0, 2000);
+    const history: ChatTurn[] = Array.isArray(body?.history)
+      ? body.history.slice(-10).map((t: any) => ({
+          role: t?.role === 'assistant' ? 'assistant' : 'user',
+          content: String(t?.content || '').slice(0, 2000),
+        }))
+      : [];
     const rawHotelId = Number(body?.flowstayId || body?.hotelId || 0);
 
     const fsHotel = await lookupFlowStayHotel(slug);

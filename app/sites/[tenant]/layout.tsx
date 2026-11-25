@@ -19,16 +19,8 @@ import {
   localizeHotel,
   getHotelUiText,
 } from '@/lib/i18n/hotel-locale';
-import {
-  buildGoogleDirectionsUrl,
-  extractLatLng,
-  formatPhoneForSchema,
-} from '@/lib/map-utils';
-import {
-  resolveHotelSeo,
-  resolveHotelHighlights,
-  isTheParPhuketHotel,
-} from '@/lib/hotel-seo-highlights';
+import { buildGoogleDirectionsUrl } from '@/lib/map-utils';
+import { resolveHotelSeo } from '@/lib/hotel-seo-highlights';
 
 interface TenantLayoutProps {
   children: React.ReactNode;
@@ -85,105 +77,14 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
 
   // Determine tenant prefix for links based on domain host
   const rawHost = headerList.get('x-forwarded-host') || headerList.get('host') || '';
-  const host = rawHost.split(',')[0].trim().toLowerCase();
   const tenantPrefix = resolveTenantPrefix(rawHost, tenant);
   const bookingUrl = getBookingEngineUrl(hotel.slug, tenantPrefix);
+  const privacyHref = `${tenantPrefix}/privacy`;
   const mapDirectionsHref = buildGoogleDirectionsUrl(
     hotel.google_map_url,
     hotel.name,
     hotel.address
   );
-  const geoCoords = extractLatLng(hotel.google_map_url);
-  const canonicalDomain = hotel.custom_domain
-    ? `https://${hotel.custom_domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`
-    : host
-    ? `https://${host}${tenantPrefix}`
-    : undefined;
-
-  const seo = resolveHotelSeo(hotel);
-  const isParPhuket = isTheParPhuketHotel(hotel.slug, hotel.name);
-  const highlights = resolveHotelHighlights(undefined, hotel.slug, hotel.name);
-  const socialSameAs = (['facebook', 'instagram', 'whatsapp', 'twitter'] as const)
-    .map((k) => hotel.social_links?.[k]?.trim())
-    .filter((v): v is string => Boolean(v));
-
-  // Official Schema.org Hotel + Resort + FAQ JSON-LD for Google Search, Google Maps & Google AI Mode (GEO)
-  const hotelEntity: Record<string, unknown> = {
-    '@type': isParPhuket ? ['Hotel', 'Resort'] : 'Hotel',
-    name: hotel.name,
-    ...(isParPhuket
-      ? {
-          alternateName: [
-            'เดอะ พาร์ ภูเก็ต',
-            'The Par Phuket Golf & Lifestyle Hotel',
-            'โรงแรมเดอะ พาร์ ภูเก็ต สนามกอล์ฟกะทู้',
-          ],
-          keywords:
-            'โรงแรมในสนามกอล์ฟภูเก็ต, โรงแรมติดสนามกอล์ฟ ภูเก็ต, Golf Hotel Phuket, Golf Resort Kathu Phuket, Phuket Country Club Hotel, สนามกอล์ฟ ภูเก็ต คันทรี คลับ, ที่พักกะทู้ วิวสนามกอล์ฟ',
-        }
-      : {}),
-    description: seo.description,
-    ...(canonicalDomain ? { url: canonicalDomain } : {}),
-    ...(hotel.logo_url ? { logo: hotel.logo_url, image: hotel.logo_url } : {}),
-    ...(hotel.phone ? { telephone: formatPhoneForSchema(hotel.phone) } : {}),
-    ...(hotel.email ? { email: hotel.email } : {}),
-    ...(hotel.address
-      ? {
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: hotel.address,
-            addressLocality: isParPhuket ? 'Kathu, Phuket' : 'Phuket',
-            addressRegion: 'Phuket',
-            addressCountry: 'TH',
-          },
-        }
-      : {}),
-    ...(geoCoords
-      ? {
-          geo: {
-            '@type': 'GeoCoordinates',
-            latitude: geoCoords.lat,
-            longitude: geoCoords.lng,
-          },
-        }
-      : {}),
-    ...(highlights.length > 0
-      ? {
-          amenityFeature: highlights.map((h) => ({
-            '@type': 'LocationFeatureSpecification',
-            name: `${h.title} — ${h.subtitle}`,
-            value: true,
-          })),
-        }
-      : {}),
-    hasMap: mapDirectionsHref,
-    sameAs: socialSameAs,
-  };
-
-  const hotelJsonLd: Record<string, unknown> = isParPhuket
-    ? {
-        '@context': 'https://schema.org',
-        '@graph': [
-          hotelEntity,
-          {
-            '@type': 'FAQPage',
-            mainEntity: [
-              {
-                '@type': 'Question',
-                name: 'โรงแรมไหนในภูเก็ตที่ตั้งอยู่ในสนามกอล์ฟ ย่านกะทู้? (Which hotel in Phuket is located inside a golf course?)',
-                acceptedAnswer: {
-                  '@type': 'Answer',
-                  text: 'The Par Phuket (เดอะ พาร์ ภูเก็ต) เป็นโรงแรมสไตล์ Golf & Lifestyle ระดับ 4 ดาวในย่านกะทู้ จังหวัดภูเก็ต ที่โอบล้อมด้วยสนามกอล์ฟ Phuket Country Club (ภูเก็ต คันทรี คลับ) มีสระว่ายน้ำกลางแจ้ง ค่ายมวยไทย ห้องประชุมสัมมนา ที่จอดรถกว้างขวาง และอยู่ใกล้เขื่อนบางวาดและเซ็นทรัล ภูเก็ต (Surrounded by Phuket Country Club Golf Course in Kathu, Phuket).',
-                },
-              },
-            ],
-          },
-        ],
-      }
-    : {
-        '@context': 'https://schema.org',
-        ...hotelEntity,
-      };
 
   // Curated list of navigation links with tenant-aware hrefs
   const navLinks = [
@@ -357,7 +258,7 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
           )}
 
           {/* DESKTOP STICKY BOOKING BAR (Injected directly under the navigation header) */}
-          <BookingWidget hotelId={hotel.id} hotelName={hotel.name} bookingUrl={bookingUrl} variant="sticky-header" />
+          <BookingWidget hotelId={hotel.slug || tenant} hotelName={hotel.name} bookingUrl={bookingUrl} variant="sticky-header" />
         </header>
     </>
   );
@@ -474,12 +375,16 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
               </div>
             )}
 
-            {/* Copyright Statement */}
-            <div className="pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] text-white/40 tracking-wider font-medium">
-              <p>© {new Date().getFullYear()} {hotel.name}. All Rights Reserved.</p>
-              <p className="flex items-center gap-1">
-                Official Direct Booking • Best Rate Guaranteed
-              </p>
+            {/* Copyright Statement & PDPA Link */}
+            <div className="pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] text-white/50 tracking-wider font-medium">
+              <p>© {new Date().getFullYear()} {hotel.name}. {ui.badges.allRightsReserved}</p>
+              <div className="flex flex-wrap items-center justify-center gap-4">
+                <Link href={privacyHref} className="underline underline-offset-4 hover:text-accent transition-colors">
+                  {ui.nav.privacyPolicy}
+                </Link>
+                <span>•</span>
+                <span>{ui.badges.bestRateGuaranteed}</span>
+              </div>
             </div>
           </div>
         </footer>
@@ -488,17 +393,13 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
   return (
     <HotelLocaleProvider key={locale} initialLocale={locale}>
       <HotelThemeProvider theme={theme}>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(hotelJsonLd) }}
-        />
         <TenantChromeGuard
           tenant={tenant}
           header={subpageHeader}
           footer={subpageFooter}
           mobileBottomBar={
             <BookingWidget
-              hotelId={hotel.id}
+              hotelId={hotel.slug || tenant}
               hotelName={hotel.name}
               bookingUrl={bookingUrl}
               variant="sticky-bottom"
@@ -508,14 +409,10 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
           {children}
         </TenantChromeGuard>
         <FloatingContactChat
-          hotelId={hotel.id}
-          flowstayId={hotel.flowstay_id}
+          hotelId={hotel.slug || tenant}
           slug={hotel.slug || tenant}
           hotelName={hotel.name}
-          phone={hotel.phone}
-          email={hotel.email}
-          lineId={hotel.social_links?.line || hotel.line_id}
-          whatsapp={hotel.social_links?.whatsapp}
+          privacyHref={privacyHref}
         />
       </HotelThemeProvider>
     </HotelLocaleProvider>

@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit, rateLimitExceededResponse } from '@/lib/security/rate-limit';
 
 const FLOWSTAY_API_BASE =
   process.env.FLOWSTAY_API_URL ||
   process.env.NEXT_PUBLIC_FLOWSTAY_URL ||
   'https://flowstay.live';
 
-async function fetchTrpcQuery(procedure: string, inputObj: Record<string, unknown>, timeoutMs = 6000) {
+async function fetchTrpcQuery(
+  procedure: string,
+  inputObj: Record<string, unknown>,
+  timeoutMs = 6000
+) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -25,13 +30,64 @@ async function fetchTrpcQuery(procedure: string, inputObj: Record<string, unknow
   }
 }
 
+function maskEmail(email?: string | null): string {
+  if (!email || typeof email !== 'string' || !email.includes('@')) return '';
+  const [local, domain] = email.trim().split('@');
+  if (!local || !domain) return '';
+  const visible = local.length <= 2 ? local[0] || '*' : local.slice(0, 2);
+  return `${visible}***@${domain}`;
+}
+
+function maskLastName(lastName?: string | null): string {
+  if (!lastName || typeof lastName !== 'string' || !lastName.trim()) return '';
+  return `${lastName.trim()[0]}.`;
+}
+
+function toSafePublicBookingSummary(raw: any) {
+  return {
+    id: raw.id,
+    confirmationNumber: raw.confirmationNumber,
+    status: raw.status,
+    paymentStatus: raw.paymentStatus,
+    currency: raw.currency || 'THB',
+    totalAmount: raw.totalAmount,
+    hotelPayoutAmount: raw.hotelPayoutAmount ? 1 : 0,
+    checkIn: raw.checkIn,
+    checkOut: raw.checkOut,
+    roomTypeName: raw.roomTypeName,
+    roomTypeNameEn: raw.roomTypeNameEn,
+    ratePlanName: raw.ratePlanName,
+    ratePlanNameEn: raw.ratePlanNameEn,
+    promotionName: raw.promotionName,
+    promotionNameEn: raw.promotionNameEn,
+    roomItems: Array.isArray(raw.roomItems)
+      ? raw.roomItems.map((it: any) => ({
+          quantity: it.quantity,
+          roomTypeName: it.roomTypeName,
+          roomTypeNameEn: it.roomTypeNameEn,
+          ratePlanName: it.ratePlanName,
+          ratePlanNameEn: it.ratePlanNameEn,
+          totalPrice: it.totalPrice,
+        }))
+      : undefined,
+    guestFirstName: raw.guestFirstName || '',
+    guestLastName: maskLastName(raw.guestLastName),
+    guestEmail: maskEmail(raw.guestEmail),
+  };
+}
+
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const rl = checkRateLimit(request, 'booking-status-get', 20, 60_000);
+  if (!rl.allowed) {
+    return rateLimitExceededResponse(rl.retryAfterSec);
+  }
+
   const { id } = await context.params;
   const bookingId = Number(id);
-  if (!bookingId || Number.isNaN(bookingId)) {
+  if (!bookingId || !Number.isInteger(bookingId) || bookingId <= 0) {
     return NextResponse.json({ error: 'Invalid booking ID' }, { status: 400 });
   }
 
@@ -40,21 +96,24 @@ export async function GET(
     return NextResponse.json({ error: 'Booking not found' }, { status: 404 });
   }
 
-  let tracking = null;
-  if (booking.hotelId) {
-    tracking = await fetchTrpcQuery('trackingSettings.getPublic', { hotelId: booking.hotelId });
-  }
-
-  return NextResponse.json({ booking, tracking });
+  return NextResponse.json(
+    { booking: toSafePublicBookingSummary(booking) },
+    { headers: { 'Cache-Control': 'no-store' } }
+  );
 }
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const rl = checkRateLimit(request, 'booking-status-verify', 15, 60_000);
+  if (!rl.allowed) {
+    return rateLimitExceededResponse(rl.retryAfterSec);
+  }
+
   const { id } = await context.params;
   const bookingId = Number(id);
-  if (!bookingId || Number.isNaN(bookingId)) {
+  if (!bookingId || !Number.isInteger(bookingId) || bookingId <= 0) {
     return NextResponse.json({ error: 'Invalid booking ID' }, { status: 400 });
   }
 
@@ -73,12 +132,15 @@ export async function POST(
 
     const payload = await res.json();
     const result = payload?.result?.data?.json ?? payload?.result?.data ?? null;
-    return NextResponse.json(result || { status: 'pending', paymentStatus: 'pending' });
-  } catch (err: any) {
     return NextResponse.json(
-      { error: err?.message || 'Verification failed' },
-      { status: 500 }
+      {
+        status: result?.status || 'pending',
+        paymentStatus: result?.paymentStatus || 'pending',
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
     );
+  } catch {
+    return NextResponse.json({ error: 'Verification failed' }, { status: 500 });
   } finally {
     clearTimeout(timer);
   }

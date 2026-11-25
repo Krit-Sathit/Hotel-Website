@@ -7,8 +7,9 @@ import { Sparkles, ArrowRight, Lock, Mail, AlertCircle, Eye, EyeOff } from 'luci
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('sathit2527@gmail.com');
-  const [password, setPassword] = useState('Krit075388271');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -21,45 +22,26 @@ export default function LoginPage() {
     const normalizedEmail = email.trim().toLowerCase();
 
     try {
-      const res = await fetch('/api/admin/users?scope=auth');
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: normalizedEmail,
+          password,
+          remember: rememberMe,
+        }),
+      });
       const data = await res.json();
-      const users: any[] = data.users || [];
 
-      // Check for user matching email and password
-      const user = users.find(
-        (u) => u.email.toLowerCase() === normalizedEmail && u.password === password
-      );
-
-      // Super Admin fallback check for platform owner
-      const isPlatformOwner = normalizedEmail === 'sathit2527@gmail.com' && password === 'Krit075388271';
-
-      if (!user && !isPlatformOwner) {
+      if (!res.ok || !data?.success) {
         setIsSubmitting(false);
-        setErrorMsg('Invalid email address or security password. Access denied.');
+        setErrorMsg(data?.error || 'Invalid email address or security password. Access denied.');
         return;
       }
 
-      const role = isPlatformOwner ? 'super_admin' : (user?.role || 'hotel_admin');
-      const assignedHotelId = user?.hotel_id;
-
-      // For Super Admin (Sathit), allow full hotel switching access (default to The Par Phuket or current cookie)
-      // For Hotel Admin, lock active_hotel_id to their specific assigned hotel
-      if (role === 'super_admin') {
-        if (!document.cookie.includes('active_hotel_id=') || document.cookie.includes('active_hotel_id=hotel-1784206393534')) {
-          document.cookie = `active_hotel_id=theparphuket; path=/; max-age=31536000; SameSite=Lax`;
-        }
-      } else if (assignedHotelId) {
-        const cleanHotelId = assignedHotelId === 'hotel-1784206393534' ? 'theparphuket' : assignedHotelId;
-        document.cookie = `active_hotel_id=${cleanHotelId}; path=/; max-age=31536000; SameSite=Lax`;
-      }
-
-      // Save session cookies
-      document.cookie = `auth_session=authenticated; path=/; max-age=31536000; SameSite=Lax`;
-      document.cookie = `user_role=${role}; path=/; max-age=31536000; SameSite=Lax`;
-      document.cookie = `user_email=${normalizedEmail}; path=/; max-age=31536000; SameSite=Lax`;
-
       router.push('/dashboard');
-    } catch (err) {
+      router.refresh();
+    } catch {
       setIsSubmitting(false);
       setErrorMsg('Authentication server error. Please try again.');
     }
@@ -153,7 +135,8 @@ export default function LoginPage() {
             <input
               type="checkbox"
               id="remember"
-              defaultChecked
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
               className="accent-accent bg-white border-slate-300 rounded w-3.5 h-3.5"
             />
             <label htmlFor="remember" className="text-slate-600 select-none cursor-pointer">

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getHotelBySlug } from '@/lib/db/mock-data';
+import { applyCmsSessionCookies } from '@/lib/auth/cms-session';
 
 const FLOWSTAY_API_BASE =
   process.env.FLOWSTAY_API_URL ||
@@ -58,16 +59,15 @@ export async function GET(request: NextRequest) {
       .toLowerCase();
 
     const response = NextResponse.redirect(new URL('/dashboard', siteOrigin));
-    const cookieOpts = {
-      path: '/',
-      maxAge: 60 * 60 * 24 * 365,
-      sameSite: 'lax' as const,
-    };
+    response.headers.set('Referrer-Policy', 'no-referrer');
+    response.headers.set('Cache-Control', 'no-store');
 
-    response.cookies.set('auth_session', 'authenticated', cookieOpts);
-    response.cookies.set('active_hotel_id', activeHotelId, cookieOpts);
-    response.cookies.set('user_role', role, cookieOpts);
-    response.cookies.set('user_email', email, cookieOpts);
+    applyCmsSessionCookies(response, {
+      email,
+      role,
+      activeHotelId,
+      rememberMe: true,
+    });
 
     return response;
   } catch (err) {

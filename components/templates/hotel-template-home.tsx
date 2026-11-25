@@ -5238,11 +5238,20 @@ export default function HotelTemplateHome({
             </div>
 
             <div
-              className="pt-6 border-t flex flex-col @xl:flex-row justify-between items-center gap-2 text-[11px] uppercase tracking-[0.14em] opacity-65"
+              className="pt-6 border-t flex flex-col @xl:flex-row justify-between items-center gap-2 text-[11px] uppercase tracking-[0.14em] opacity-70"
               style={{ borderColor: mdBorder }}
             >
               <span>&copy; {new Date().getFullYear()} {hotel.name}. {ui.badges.allRightsReserved}</span>
-              <span>{ui.badges.officialWebsite}</span>
+              <div className="flex flex-wrap items-center justify-center gap-4">
+                <a
+                  href={isPreview ? '#top' : `${tenantPrefix}/privacy`}
+                  className="underline underline-offset-4 hover:opacity-80"
+                >
+                  {ui.nav.privacyPolicy}
+                </a>
+                <span>&middot;</span>
+                <span>{ui.badges.officialWebsite}</span>
+              </div>
             </div>
           </div>
         </footer>
@@ -5386,9 +5395,18 @@ export default function HotelTemplateHome({
                 <div className="flex-1 h-px" style={{ backgroundColor: rwBorder }} />
               </div>
 
-              <div className="flex flex-col @xl:flex-row justify-between items-center gap-2 text-[11px] uppercase tracking-[0.16em] font-sans opacity-65 text-center @xl:text-left">
+              <div className="flex flex-col @xl:flex-row justify-between items-center gap-2 text-[11px] uppercase tracking-[0.16em] font-sans opacity-70 text-center @xl:text-left">
                 <span>&copy; {new Date().getFullYear()} {hotel.name}</span>
-                <span>OFFICIAL SANCTUARY &middot; DIRECT RESERVATIONS</span>
+                <div className="flex flex-wrap items-center justify-center gap-4">
+                  <a
+                    href={isPreview ? '#top' : `${tenantPrefix}/privacy`}
+                    className="underline underline-offset-4 hover:opacity-80"
+                  >
+                    {ui.nav.privacyPolicy}
+                  </a>
+                  <span>&middot;</span>
+                  <span>OFFICIAL SANCTUARY &middot; DIRECT RESERVATIONS</span>
+                </div>
               </div>
             </div>
           </div>
@@ -5450,9 +5468,18 @@ export default function HotelTemplateHome({
             </div>
           )}
 
-          <div className="flex flex-col @xl:flex-row justify-between items-center gap-2 text-[11px] opacity-60 text-center @xl:text-left">
+          <div className="flex flex-col @xl:flex-row justify-between items-center gap-2 text-[11px] opacity-70 text-center @xl:text-left">
             <span>© {new Date().getFullYear()} {hotel.name}. {ui.badges.allRightsReserved}</span>
-            <span>{ui.badges.bestRateGuaranteed}</span>
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <a
+                href={isPreview ? '#top' : `${tenantPrefix}/privacy`}
+                className="underline underline-offset-4 hover:opacity-85"
+              >
+                {ui.nav.privacyPolicy}
+              </a>
+              <span>•</span>
+              <span>{ui.badges.bestRateGuaranteed}</span>
+            </div>
           </div>
         </div>
       </footer>
@@ -5549,6 +5576,7 @@ export default function HotelTemplateHome({
             phone={hotel.phone}
             address={hotel.address}
             socials={hotel.social_links}
+            privacyHref={`${tenantPrefix}/privacy`}
           />
         </>
       )}

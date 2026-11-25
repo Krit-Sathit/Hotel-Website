@@ -11,6 +11,7 @@ import {
   HOTEL_LOCALE_COOKIE,
   parseHotelLocale,
   localizeRooms,
+  sanitizeRoomsForPublicClient,
 } from '@/lib/i18n/hotel-locale';
 
 interface RoomsPageProps {
@@ -39,11 +40,13 @@ export default async function RoomsPage({ params }: RoomsPageProps) {
   const rawHost = headerList.get('x-forwarded-host') || headerList.get('host') || '';
   const tenantPrefix = resolveTenantPrefix(rawHost, tenant);
 
-  const rooms = localizeRooms(await getRooms(hotel.id), locale);
+  const rooms = sanitizeRoomsForPublicClient(
+    localizeRooms(await getRooms(hotel.id), locale)
+  );
 
   return (
     <div className="pt-8 bg-slate-50 dark:bg-slate-900/40">
-      <PageViewTracker hotelId={hotel.id} pagePath="/rooms" />
+      <PageViewTracker hotelId={hotel.slug || tenant} pagePath="/rooms" />
       <RoomsSection rooms={rooms} tenantPrefix={tenantPrefix} bookingUrl={getBookingEngineUrl(hotel.slug, tenantPrefix)} />
     </div>
   );

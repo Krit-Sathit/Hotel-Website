@@ -36,7 +36,7 @@ export default function SignupPage() {
       const response = await fetch('/api/admin/hotels', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hotelName, slug, email }),
+        body: JSON.stringify({ name, hotelName, slug, email, password }),
       });
       const result = await response.json();
 

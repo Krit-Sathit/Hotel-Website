@@ -24,6 +24,13 @@ import {
   localizeSections,
   localizeRooms,
   localizePromotions,
+  sanitizeHotelForPublicClient,
+  sanitizeSlidesForPublicClient,
+  sanitizeSectionsForPublicClient,
+  sanitizeRoomsForPublicClient,
+  sanitizePromotionsForPublicClient,
+  sanitizeGalleryForPublicClient,
+  buildPublicHotelJsonLd,
 } from '@/lib/i18n/hotel-locale';
 
 interface TenantPageProps {
@@ -91,10 +98,11 @@ export default async function TenantPage({ params, searchParams }: TenantPagePro
   const hotel = localizeHotel(rawHotel, locale);
 
   const rawHost = headerList.get('x-forwarded-host') || headerList.get('host') || '';
+  const host = rawHost.split(',')[0].trim().toLowerCase();
   const tenantPrefix = resolveTenantPrefix(rawHost, tenant);
   const bookingUrl = getBookingEngineUrl(hotel.slug, tenantPrefix);
 
-  const [rawSlides, rawSections, rawRooms, rawPromotions, gallery] = await Promise.all([
+  const [rawSlides, rawSections, rawRooms, rawPromotions, rawGallery] = await Promise.all([
     getHeroSlides(hotel.id),
     getHomepageSections(hotel.id),
     getRooms(hotel.id),
@@ -102,10 +110,17 @@ export default async function TenantPage({ params, searchParams }: TenantPagePro
     getGalleryPhotos(hotel.id),
   ]);
 
-  const slides = localizeSlides(rawSlides, locale);
-  const dbSections = localizeSections(rawSections, rawHotel, locale);
-  const rooms = localizeRooms(rawRooms, locale);
-  const promotions = localizePromotions(rawPromotions, locale);
+  const slides = sanitizeSlidesForPublicClient(localizeSlides(rawSlides, locale));
+  const dbSections = sanitizeSectionsForPublicClient(
+    localizeSections(rawSections, rawHotel, locale)
+  );
+  const rooms = sanitizeRoomsForPublicClient(localizeRooms(rawRooms, locale));
+  const promotions = sanitizePromotionsForPublicClient(
+    localizePromotions(rawPromotions, locale)
+  );
+  const gallery = sanitizeGalleryForPublicClient(rawGallery);
+  const clientHotel = sanitizeHotelForPublicClient(hotel);
+  const hotelJsonLd = buildPublicHotelJsonLd(hotel, host, tenantPrefix);
 
   // Support live preview query override (?preview_template=<id>&pc=...&sc=...&ac=...&bg=...&tc=...)
   const previewTpl = query?.preview_template
@@ -135,9 +150,13 @@ export default async function TenantPage({ params, searchParams }: TenantPagePro
 
   return (
     <>
-      <PageViewTracker hotelId={hotel.id} pagePath="/" />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(hotelJsonLd) }}
+      />
+      <PageViewTracker hotelId={hotel.slug || tenant} pagePath="/" />
       <HotelTemplateHome
-        hotel={hotel}
+        hotel={clientHotel}
         themeOverride={previewThemeOverride}
         templateOverride={previewTpl}
         slides={slides}

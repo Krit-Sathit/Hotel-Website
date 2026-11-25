@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { SECURITY_RESPONSE_HEADERS } from './lib/security/http-headers';
 
 const DOMAIN_TO_SLUG: Record<string, string> = {
   'theparphuket.com': 'the-par-phuket',
@@ -24,8 +25,21 @@ const PLATFORM_HOSTS = new Set([
   '127.0.0.1',
 ]);
 
+function withSecurityHeaders(response: NextResponse): NextResponse {
+  for (const { key, value } of SECURITY_RESPONSE_HEADERS) {
+    if (!response.headers.has(key)) {
+      response.headers.set(key, value);
+    }
+  }
+  return response;
+}
+
 export default function proxy(request: NextRequest) {
-  const rawHost = request.headers.get('x-forwarded-host') || request.headers.get('host') || request.nextUrl.hostname || '';
+  const rawHost =
+    request.headers.get('x-forwarded-host') ||
+    request.headers.get('host') ||
+    request.nextUrl.hostname ||
+    '';
   const host = rawHost.split(',')[0].trim().toLowerCase().split(':')[0];
   const normalizedHost = host.replace(/^www\./, '');
   const pathname = request.nextUrl.pathname;
@@ -37,42 +51,43 @@ export default function proxy(request: NextRequest) {
     host.endsWith('.flowstay.live') ||
     host.endsWith('.vercel.app')
   ) {
-    return NextResponse.next();
+    return withSecurityHeaders(NextResponse.next());
   }
 
-  const slug = DOMAIN_TO_SLUG[host] || DOMAIN_TO_SLUG[normalizedHost] || (
-    host.includes('phuketairport') || host.includes('phuketairvilla') || host.includes('airportvilla')
+  const slug =
+    DOMAIN_TO_SLUG[host] ||
+    DOMAIN_TO_SLUG[normalizedHost] ||
+    (host.includes('phuketairport') ||
+    host.includes('phuketairvilla') ||
+    host.includes('airportvilla')
       ? 'phuket-airport-villa'
       : host.includes('thepar')
-        ? 'the-par-phuket'
-        : null
-  );
+      ? 'the-par-phuket'
+      : null);
 
   if (slug) {
     const legacyDestination = LEGACY_PATHS[pathname];
     if (legacyDestination) {
       const url = request.nextUrl.clone();
       url.pathname = legacyDestination;
-      return NextResponse.redirect(url, 308);
+      return withSecurityHeaders(NextResponse.redirect(url, 308));
     }
 
     if (pathname.startsWith('/sites/')) {
-      return NextResponse.next();
+      return withSecurityHeaders(NextResponse.next());
     }
 
     const url = request.nextUrl.clone();
-    url.pathname = pathname === '/'
-      ? `/sites/${slug}`
-      : `/sites/${slug}${pathname}`;
+    url.pathname = pathname === '/' ? `/sites/${slug}` : `/sites/${slug}${pathname}`;
 
-    return NextResponse.rewrite(url);
+    return withSecurityHeaders(NextResponse.rewrite(url));
   }
 
-  return NextResponse.next();
+  return withSecurityHeaders(NextResponse.next());
 }
 
 export const config = {
   matcher: [
-    '/((?!api|storage|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
+    '/((?!api|storage|supabase-media|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
   ],
 };

@@ -9,6 +9,7 @@ interface ContactSectionProps {
   email?: string;
   phone?: string;
   address?: string;
+  privacyHref?: string;
   socials?: {
     facebook?: string;
     instagram?: string;
@@ -17,7 +18,14 @@ interface ContactSectionProps {
   };
 }
 
-export default function ContactSection({ hotelId, email, phone, address, socials }: ContactSectionProps) {
+export default function ContactSection({
+  hotelId,
+  email,
+  phone,
+  address,
+  privacyHref = '/privacy',
+  socials,
+}: ContactSectionProps) {
   const { locale, ui } = useHotelLocale();
   const [formData, setFormData] = useState({
     name: '',
@@ -253,6 +261,31 @@ export default function ContactSection({ hotelId, email, phone, address, socials
               {submitError && (
                 <p className="text-xs text-red-500 font-medium">{submitError}</p>
               )}
+
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                {locale === 'th' ? (
+                  <>
+                    ข้อมูลของท่านจะถูกใช้เพื่อติดต่อกลับตามคำขอเท่านั้น อ่านรายละเอียดเพิ่มเติมได้ที่{' '}
+                    <a
+                      href={privacyHref}
+                      className="underline font-semibold text-primary dark:text-accent hover:opacity-80"
+                    >
+                      นโยบายความเป็นส่วนตัว (PDPA Privacy Policy)
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    Your details are used solely to respond to your inquiry in accordance with our{' '}
+                    <a
+                      href={privacyHref}
+                      className="underline font-semibold text-primary dark:text-accent hover:opacity-80"
+                    >
+                      Privacy Policy (PDPA)
+                    </a>
+                    .
+                  </>
+                )}
+              </p>
 
               {/* Submit Button */}
               <button

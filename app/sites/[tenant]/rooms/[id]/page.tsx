@@ -14,6 +14,7 @@ import {
   parseHotelLocale,
   localizeHotel,
   localizeRooms,
+  sanitizeRoomsForPublicClient,
   getHotelUiText,
   splitFormattedParagraphs,
 } from '@/lib/i18n/hotel-locale';
@@ -38,11 +39,13 @@ export default async function RoomDetailPage({ params }: RoomDetailPageProps) {
   const hotel = localizeHotel(rawHotel, locale);
   const ui = getHotelUiText(locale);
 
-  const hotelRooms = localizeRooms(await getRooms(hotel.id), locale);
+  const hotelRooms = sanitizeRoomsForPublicClient(
+    localizeRooms(await getRooms(hotel.id), locale)
+  );
   const fallbackRoom = hotelRooms.length === 0 ? await getRoomById(id) : null;
   const room =
     hotelRooms.find((r) => String(r.id) === String(id)) ||
-    (fallbackRoom ? localizeRooms([fallbackRoom], locale)[0] : null);
+    (fallbackRoom ? sanitizeRoomsForPublicClient(localizeRooms([fallbackRoom], locale))[0] : null);
   if (!room) {
     notFound();
   }
@@ -53,7 +56,7 @@ export default async function RoomDetailPage({ params }: RoomDetailPageProps) {
 
   return (
     <div className="bg-slate-50 dark:bg-slate-900/20 text-slate-800 dark:text-slate-200 py-12 px-6">
-      <PageViewTracker hotelId={hotel.id} pagePath={`/rooms/${id}`} roomId={id} />
+      <PageViewTracker hotelId={hotel.slug || tenant} pagePath={`/rooms/${id}`} roomId={id} />
       <div className="max-w-7xl mx-auto space-y-10">
         
         {/* BACK TO LIST & BREADCRUMB */}
@@ -141,7 +144,7 @@ export default async function RoomDetailPage({ params }: RoomDetailPageProps) {
             
             {/* Inline Booking Card */}
             <BookingWidget 
-              hotelId={hotel.id} 
+              hotelId={hotel.slug || tenant} 
               hotelName={hotel.name} 
               bookingUrl={getBookingEngineUrl(hotel.slug, tenantPrefix)}
               variant="inline" 

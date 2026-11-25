@@ -105,6 +105,7 @@ interface SelectedRoomEntry {
 interface HotelBookingEngineProps {
   tenantSlug: string;
   hotelName: string;
+  privacyHref?: string;
   initialCheckIn?: string;
   initialCheckOut?: string;
   initialAdults?: number;
@@ -155,6 +156,7 @@ function formatDeadlineBeforeCheckIn(checkInStr: string, refundDays: number) {
 export default function HotelBookingEngine({
   tenantSlug,
   hotelName,
+  privacyHref = '/privacy',
   initialCheckIn,
   initialCheckOut,
   initialAdults = 2,
@@ -1257,6 +1259,35 @@ export default function HotelBookingEngine({
                       {submitError}
                     </div>
                   )}
+
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    {isTh ? (
+                      <>
+                        การกดยืนยันการจองหมายความว่าท่านรับทราบการคุ้มครองข้อมูลส่วนบุคคลตาม{' '}
+                        <a
+                          href={privacyHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline font-semibold text-slate-800 hover:text-slate-950"
+                        >
+                          นโยบายความเป็นส่วนตัว (PDPA Privacy Policy)
+                        </a>
+                      </>
+                    ) : (
+                      <>
+                        By confirming your reservation, your personal data is protected under our{' '}
+                        <a
+                          href={privacyHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline font-semibold text-slate-800 hover:text-slate-950"
+                        >
+                          Privacy Policy (PDPA)
+                        </a>
+                        .
+                      </>
+                    )}
+                  </p>
 
                   <button
                     type="submit"

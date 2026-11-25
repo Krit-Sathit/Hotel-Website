@@ -24,6 +24,7 @@ export interface FloatingContactChatProps {
   flowstayId?: number;
   slug: string;
   hotelName: string;
+  privacyHref?: string;
   phone?: string | null;
   email?: string | null;
   lineId?: string | null;
@@ -104,6 +105,7 @@ export default function FloatingContactChat({
   flowstayId,
   slug,
   hotelName,
+  privacyHref = '/privacy',
   phone: initialPhone,
   email: initialEmail,
   lineId: initialLineId,
@@ -497,40 +499,47 @@ export default function FloatingContactChat({
             </div>
 
             {/* Input Form */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSendMessage();
-              }}
-              className="p-3 border-t border-gray-200 bg-gray-50/70 flex items-end gap-2"
-            >
-              <textarea
-                ref={textareaRef}
-                rows={1}
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }
+            <div className="border-t border-gray-200 bg-gray-50/70 p-3 space-y-1.5">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSendMessage();
                 }}
-                placeholder="Ask about this hotel... / สอบถามข้อมูลที่พัก..."
-                className="flex-1 resize-none rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-blue-600 max-h-28"
-              />
-              <button
-                type="submit"
-                disabled={!chatInput.trim() || chatLoading}
-                className="h-10 w-10 shrink-0 rounded-lg bg-gray-900 text-white flex items-center justify-center hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                aria-label="Send message"
+                className="flex items-end gap-2"
               >
-                {chatLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </button>
-            </form>
+                <textarea
+                  ref={textareaRef}
+                  rows={1}
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendMessage();
+                    }
+                  }}
+                  placeholder="Ask about this hotel... / สอบถามข้อมูลที่พัก..."
+                  className="flex-1 resize-none rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-blue-600 max-h-28"
+                />
+                <button
+                  type="submit"
+                  disabled={!chatInput.trim() || chatLoading}
+                  className="h-10 w-10 shrink-0 rounded-lg bg-gray-900 text-white flex items-center justify-center hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  aria-label="Send message"
+                >
+                  {chatLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                </button>
+              </form>
+              <div className="text-[10px] text-gray-500 text-center">
+                <a href={privacyHref} className="underline hover:text-gray-800">
+                  {locale === 'th' ? 'นโยบายความเป็นส่วนตัว (PDPA)' : 'Privacy Policy (PDPA)'}
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       )}

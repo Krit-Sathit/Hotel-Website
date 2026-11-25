@@ -1,8 +1,8 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { getHotelBySlug } from '@/lib/db/mock-data';
-import { isHostelProperty } from '@/lib/booking-engine';
+import { isHostelProperty, resolveTenantPrefix } from '@/lib/booking-engine';
 import HotelBookingEngine from '@/components/booking/hotel-booking-engine';
 import PageViewTracker from '@/components/analytics/page-view-tracker';
 import {
@@ -54,7 +54,11 @@ function addDaysIso(isoDate: string, days: number): string | undefined {
 export default async function TenantBookPage({ params, searchParams }: BookPageProps) {
   const { tenant } = await params;
   const query = await searchParams;
-  const [rawHotel, cookieStore] = await Promise.all([getHotelBySlug(tenant), cookies()]);
+  const [rawHotel, cookieStore, headerList] = await Promise.all([
+    getHotelBySlug(tenant),
+    cookies(),
+    headers(),
+  ]);
 
   if (!rawHotel || rawHotel.status !== 'active') {
     notFound();
@@ -62,6 +66,8 @@ export default async function TenantBookPage({ params, searchParams }: BookPageP
 
   const locale = parseHotelLocale(cookieStore.get(HOTEL_LOCALE_COOKIE)?.value);
   const hotel = localizeHotel(rawHotel, locale);
+  const rawHost = headerList.get('x-forwarded-host') || headerList.get('host') || '';
+  const tenantPrefix = resolveTenantPrefix(rawHost, tenant);
 
   // Support both internal camelCase params and Google Hotel Center / Channex Free Booking Link params
   const resolvedCheckIn = pickIsoDate(query.checkIn, query.checkin, query.check_in);
@@ -80,10 +86,11 @@ export default async function TenantBookPage({ params, searchParams }: BookPageP
 
   return (
     <>
-      <PageViewTracker hotelId={hotel.id} pagePath="/book" />
+      <PageViewTracker hotelId={hotel.slug || tenant} pagePath="/book" />
       <HotelBookingEngine
         tenantSlug={hotel.slug || tenant}
         hotelName={hotel.name}
+        privacyHref={`${tenantPrefix}/privacy`}
         initialCheckIn={resolvedCheckIn}
         initialCheckOut={resolvedCheckOut}
         initialAdults={initialAdults}

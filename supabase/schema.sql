@@ -255,25 +255,54 @@ ALTER TABLE public.analytics_events ENABLE ROW LEVEL SECURITY;
 
 -- Helper Function to check if user is Super Admin
 CREATE OR REPLACE FUNCTION public.is_super_admin()
-RETURNS BOOLEAN AS $$
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
     RETURN EXISTS (
         SELECT 1 FROM public.profiles
         WHERE id = auth.uid() AND role = 'super_admin'
     );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
--- Helper Function to check user's hotel access
+-- Helper Function to check user's hotel access (UUID)
 CREATE OR REPLACE FUNCTION public.has_hotel_access(hotel_id UUID)
-RETURNS BOOLEAN AS $$
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
     RETURN public.is_super_admin() OR EXISTS (
         SELECT 1 FROM public.profiles
         WHERE id = auth.uid() AND public.profiles.hotel_id = $1
     );
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+-- Overloaded Helper Function for TEXT hotel_id columns (e.g. media_library)
+CREATE OR REPLACE FUNCTION public.has_hotel_access(target_hotel_id TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    RETURN public.is_super_admin() OR EXISTS (
+        SELECT 1
+        FROM public.profiles p
+        LEFT JOIN public.hotels h ON h.id = p.hotel_id
+        WHERE p.id = auth.uid()
+          AND (
+            p.hotel_id::text = target_hotel_id
+            OR h.slug = target_hotel_id
+          )
+    );
+END;
+$$;
 
 -- --- HOTELS RLS POLICIES ---
 CREATE POLICY "Allow public read access to active hotels" ON public.hotels
@@ -334,13 +363,34 @@ CREATE POLICY "Allow hotel staff to manage gallery" ON public.gallery_photos FOR
 CREATE POLICY "Allow public read access to published blog posts" ON public.blog_posts FOR SELECT USING (is_published = TRUE);
 CREATE POLICY "Allow hotel staff to manage blog posts" ON public.blog_posts FOR ALL USING (public.has_hotel_access(hotel_id));
 
--- Contact Messages Policies (Write: Public, Read/Manage: Staff)
-CREATE POLICY "Allow public to submit contact messages" ON public.contact_messages FOR INSERT WITH CHECK (TRUE);
-CREATE POLICY "Allow hotel staff to view/manage contact messages" ON public.contact_messages FOR ALL USING (public.has_hotel_access(hotel_id));
+-- Contact Messages Policies (Write: Validated Public Insert, Read/Manage: Authorized Staff Only)
+CREATE POLICY "Allow public to submit contact messages" ON public.contact_messages
+    FOR INSERT
+    WITH CHECK (
+        hotel_id IS NOT NULL
+        AND char_length(trim(name)) BETWEEN 1 AND 120
+        AND char_length(trim(email)) BETWEEN 3 AND 160
+        AND char_length(trim(message)) BETWEEN 1 AND 4000
+    );
+CREATE POLICY "Allow hotel staff to view/manage contact messages" ON public.contact_messages
+    FOR ALL TO authenticated
+    USING (public.has_hotel_access(hotel_id))
+    WITH CHECK (public.has_hotel_access(hotel_id));
 
--- Media Library Policies (Write & Read: Authorized Staff)
-CREATE POLICY "Allow hotel staff to manage media library" ON public.media_library FOR ALL USING (public.has_hotel_access(hotel_id));
+-- Media Library Policies (Write & Read: Authorized Staff Only)
+CREATE POLICY "Allow hotel staff to manage media library" ON public.media_library
+    FOR ALL TO authenticated
+    USING (public.has_hotel_access(hotel_id))
+    WITH CHECK (public.has_hotel_access(hotel_id));
 
--- Analytics Events Policies (Write: Public, Read: Staff)
-CREATE POLICY "Allow public to submit anonymous analytics events" ON public.analytics_events FOR INSERT WITH CHECK (TRUE);
-CREATE POLICY "Allow hotel staff to view analytics events" ON public.analytics_events FOR SELECT USING (public.has_hotel_access(hotel_id));
+-- Analytics Events Policies (Write: Validated Public Insert, Read: Authorized Staff Only)
+CREATE POLICY "Allow public to submit anonymous analytics events" ON public.analytics_events
+    FOR INSERT
+    WITH CHECK (
+        hotel_id IS NOT NULL
+        AND event_type IN ('page_view', 'booking_click', 'widget_use')
+        AND char_length(trim(page_path)) BETWEEN 1 AND 256
+    );
+CREATE POLICY "Allow hotel staff to view analytics events" ON public.analytics_events
+    FOR SELECT TO authenticated
+    USING (public.has_hotel_access(hotel_id));

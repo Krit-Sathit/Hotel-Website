@@ -8,6 +8,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { getHotelBySlug, getAllHotels } from '@/lib/db/mock-data';
+import { getVerifiedCmsSession } from '@/lib/auth/cms-session';
 import TenantSelector, {
   ActiveTenantName,
   ActiveWebsiteLink,
@@ -45,17 +46,19 @@ export default async function DashboardLayout({ children }: DashboardLayoutProps
     redirect(`https://${PRIMARY_CMS_DOMAIN}/dashboard`);
   }
 
-  // Read active hotel & session from cookies
-  const cookieStore = await cookies();
-  const authSession = cookieStore.get('auth_session')?.value;
-  let activeHotelId = cookieStore.get('active_hotel_id')?.value;
-  const userEmail = cookieStore.get('user_email')?.value || 'sathit2527@gmail.com';
-  const userRole = cookieStore.get('user_role')?.value || (userEmail === 'sathit2527@gmail.com' ? 'super_admin' : 'hotel_admin');
-
-  // Protect Dashboard: redirect to login if session is missing or invalid
-  if (!authSession && !activeHotelId) {
+  // Verify signed HttpOnly CMS session cookie
+  const cmsSession = await getVerifiedCmsSession();
+  if (!cmsSession) {
     redirect('/auth/login');
   }
+
+  const cookieStore = await cookies();
+  let activeHotelId =
+    cmsSession.role === 'super_admin'
+      ? cookieStore.get('active_hotel_id')?.value
+      : cmsSession.hotelId || cookieStore.get('active_hotel_id')?.value;
+  const userEmail = cmsSession.email;
+  const userRole = cmsSession.role;
   
   if (!activeHotelId || activeHotelId === 'hotel-1784206393534') {
     activeHotelId = 'theparphuket'; // The Par Phuket canonical FlowStay slug
@@ -115,14 +118,14 @@ export default async function DashboardLayout({ children }: DashboardLayoutProps
           {/* Quick view website link */}
           <ActiveWebsiteLink initialSlug={hotel.slug} />
 
-          {/* Logout mock link */}
-          <Link
-            href="/auth/login"
+          {/* Sign Out endpoint clears HttpOnly session */}
+          <a
+            href="/api/auth/logout"
             className="flex items-center gap-3 w-full px-3.5 py-2.5 rounded-lg text-[11px] font-bold text-slate-500 hover:text-red-600 hover:bg-red-500/5 transition-colors text-left"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out</span>
-          </Link>
+          </a>
         </div>
 
       </aside>

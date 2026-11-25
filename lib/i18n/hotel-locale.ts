@@ -4,8 +4,14 @@ import type {
   HomepageSection,
   Room,
   Promotion,
+  GalleryPhoto,
 } from '@/lib/db/mock-data';
-import { isTheParPhuketHotel } from '@/lib/hotel-seo-highlights';
+import {
+  isTheParPhuketHotel,
+  resolveHotelSeo,
+  resolveHotelHighlights,
+} from '@/lib/hotel-seo-highlights';
+import { buildGoogleDirectionsUrl, extractLatLng } from '@/lib/map-utils';
 
 export type HotelLocale = 'en' | 'th';
 
@@ -102,14 +108,273 @@ export function splitFormattedParagraphs(text?: string | null): string[] {
     .filter((block) => block.trim().length > 0);
 }
 
+export function normalizeInlineText(val?: string | null): string {
+  if (typeof val !== 'string' || !val.trim()) return '';
+  return val.replace(/\s+/g, ' ').trim();
+}
+
+export function rewritePublicMediaUrl(url?: string | null): string {
+  if (typeof url !== 'string' || !url.trim()) return '';
+  return url
+    .trim()
+    .replace(
+      /^https?:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//i,
+      '/supabase-media/'
+    )
+    .replace(/^https?:\/\/(www\.)?flowstay\.live\/storage\//i, '/storage/');
+}
+
 export function localizeHotel(hotel: Hotel, locale: HotelLocale): Hotel {
-  if (locale !== 'th') return hotel;
+  const baseAddress = normalizeInlineText(hotel.address);
+  const basePhone = normalizeInlineText(hotel.phone);
+  if (locale !== 'th') {
+    return {
+      ...hotel,
+      address: baseAddress,
+      phone: basePhone,
+      logo_url: hotel.logo_url ? rewritePublicMediaUrl(hotel.logo_url) : null,
+      favicon_url: hotel.favicon_url ? rewritePublicMediaUrl(hotel.favicon_url) : null,
+    };
+  }
   return {
     ...hotel,
     name: hotel.name_th?.trim() || hotel.name,
-    address: hotel.address_th?.trim() || hotel.address,
+    address: normalizeInlineText(hotel.address_th) || baseAddress,
+    phone: basePhone,
     description: cleanMultilineText(hotel.description_th) || hotel.description,
+    logo_url: hotel.logo_url ? rewritePublicMediaUrl(hotel.logo_url) : null,
+    favicon_url: hotel.favicon_url ? rewritePublicMediaUrl(hotel.favicon_url) : null,
   };
+}
+
+export function sanitizeHotelForPublicClient(hotel: Hotel): Hotel {
+  const sanitizedSocials = {
+    facebook: hotel.social_links?.facebook || '',
+    instagram: hotel.social_links?.instagram || '',
+    whatsapp: hotel.social_links?.whatsapp || '',
+    line: hotel.social_links?.line || '',
+    twitter: hotel.social_links?.twitter || '',
+  };
+  return {
+    id: hotel.slug,
+    name: hotel.name,
+    slug: hotel.slug,
+    custom_domain: null,
+    status: hotel.status,
+    logo_url: hotel.logo_url ? rewritePublicMediaUrl(hotel.logo_url) : null,
+    favicon_url: null,
+    email: normalizeInlineText(hotel.email),
+    phone: normalizeInlineText(hotel.phone),
+    address: normalizeInlineText(hotel.address),
+    google_map_url: hotel.google_map_url || '',
+    social_links: sanitizedSocials,
+    theme: hotel.theme,
+    homepage_layout: hotel.homepage_layout || [],
+  };
+}
+
+export function sanitizeSlidesForPublicClient(slides: HeroSlide[]): HeroSlide[] {
+  return slides.map((s) => ({
+    id: s.id,
+    hotel_id: '',
+    image_url: rewritePublicMediaUrl(s.image_url),
+    ...(s.video_url ? { video_url: rewritePublicMediaUrl(s.video_url) } : {}),
+    headline: s.headline,
+    subheadline: s.subheadline,
+    button_text: s.button_text,
+    button_link: s.button_link,
+    overlay_color: s.overlay_color,
+    overlay_opacity: s.overlay_opacity,
+    sort_order: s.sort_order,
+  }));
+}
+
+export function sanitizeRoomsForPublicClient(rooms: Room[]): Room[] {
+  return rooms.map((r) => ({
+    id: r.id,
+    hotel_id: '',
+    name: r.name,
+    description: r.description,
+    gallery: Array.isArray(r.gallery) ? r.gallery.map((g) => rewritePublicMediaUrl(g)) : [],
+    amenities: Array.isArray(r.amenities) ? r.amenities : [],
+    max_guests: r.max_guests,
+    room_size: r.room_size,
+    bed_type: r.bed_type,
+    ...(r.price !== undefined ? { price: r.price } : {}),
+    ...(r.original_price !== undefined ? { original_price: r.original_price } : {}),
+    ...(r.discount_pct !== undefined ? { discount_pct: r.discount_pct } : {}),
+    ...(r.promo_name ? { promo_name: r.promo_name } : {}),
+    ...(r.book_now_url ? { book_now_url: r.book_now_url } : {}),
+    sort_order: r.sort_order,
+  }));
+}
+
+export function sanitizePromotionsForPublicClient(promotions: Promotion[]): Promotion[] {
+  return promotions.map((p) => ({
+    id: p.id,
+    hotel_id: '',
+    title: p.title,
+    description: p.description,
+    image_url: rewritePublicMediaUrl(p.image_url),
+    start_date: p.start_date,
+    end_date: p.end_date,
+    ...(p.promo_code ? { promo_code: p.promo_code } : {}),
+    cta_text: p.cta_text,
+    cta_link: p.cta_link,
+    is_active: p.is_active,
+  }));
+}
+
+export function sanitizeGalleryForPublicClient(photos: GalleryPhoto[]): GalleryPhoto[] {
+  return photos.map((g) => ({
+    id: g.id,
+    hotel_id: '',
+    image_url: rewritePublicMediaUrl(g.image_url),
+    category: g.category,
+    ...(g.alt_text ? { alt_text: g.alt_text } : {}),
+    sort_order: g.sort_order,
+  }));
+}
+
+export function sanitizeSectionsForPublicClient(
+  sections: HomepageSection[]
+): HomepageSection[] {
+  return sections.map((sec) => {
+    const rawContent = sec.content && typeof sec.content === 'object' ? sec.content : {};
+    const cleanContent: Record<string, any> = {};
+    for (const [k, v] of Object.entries(rawContent)) {
+      if (k.endsWith('_th') || k.endsWith('_en')) continue;
+      if ((k === 'primary_image_url' || k === 'secondary_image_url') && typeof v === 'string') {
+        cleanContent[k] = rewritePublicMediaUrl(v);
+      } else if (Array.isArray(v)) {
+        cleanContent[k] = v.map((item) => {
+          if (!item || typeof item !== 'object') return item;
+          const cleanItem: Record<string, any> = {};
+          for (const [ik, iv] of Object.entries(item)) {
+            if (ik.endsWith('_th') || ik.endsWith('_en')) continue;
+            cleanItem[ik] =
+              ik === 'image_url' && typeof iv === 'string' ? rewritePublicMediaUrl(iv) : iv;
+          }
+          return cleanItem;
+        });
+      } else {
+        cleanContent[k] = v;
+      }
+    }
+    return {
+      id: sec.id,
+      hotel_id: '',
+      section_type: sec.section_type,
+      content: cleanContent,
+      is_enabled: sec.is_enabled,
+      sort_order: sec.sort_order,
+    };
+  });
+}
+
+export function buildPublicHotelJsonLd(
+  hotel: Hotel,
+  host = '',
+  tenantPrefix = ''
+): Record<string, unknown> {
+  const cleanAddress = normalizeInlineText(hotel.address);
+  const cleanPhone = normalizeInlineText(hotel.phone);
+  const cleanEmail = normalizeInlineText(hotel.email);
+  const mapDirectionsHref = buildGoogleDirectionsUrl(
+    hotel.google_map_url,
+    hotel.name,
+    cleanAddress
+  );
+  const geoCoords = extractLatLng(hotel.google_map_url);
+  const canonicalDomain = hotel.custom_domain
+    ? `https://${hotel.custom_domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`
+    : host
+    ? `https://${host}${tenantPrefix}`
+    : undefined;
+
+  const seo = resolveHotelSeo(hotel);
+  const isParPhuket = isTheParPhuketHotel(hotel.slug, hotel.name);
+  const highlights = resolveHotelHighlights(undefined, hotel.slug, hotel.name);
+  const socialSameAs = (['facebook', 'instagram', 'whatsapp', 'twitter'] as const)
+    .map((k) => hotel.social_links?.[k]?.trim())
+    .filter((v): v is string => Boolean(v));
+
+  const hotelEntity: Record<string, unknown> = {
+    '@type': isParPhuket ? ['Hotel', 'Resort'] : 'Hotel',
+    name: hotel.name,
+    ...(isParPhuket
+      ? {
+          alternateName: [
+            'เดอะ พาร์ ภูเก็ต',
+            'The Par Phuket Golf & Lifestyle Hotel',
+            'โรงแรมเดอะ พาร์ ภูเก็ต สนามกอล์ฟกะทู้',
+          ],
+          keywords:
+            'โรงแรมในสนามกอล์ฟภูเก็ต, โรงแรมติดสนามกอล์ฟ ภูเก็ต, Golf Hotel Phuket, Golf Resort Kathu Phuket, Phuket Country Club Hotel, สนามกอล์ฟ ภูเก็ต คันทรี คลับ, ที่พักกะทู้ วิวสนามกอล์ฟ',
+        }
+      : {}),
+    description: seo.description,
+    ...(canonicalDomain ? { url: canonicalDomain } : {}),
+    ...(hotel.logo_url ? { logo: hotel.logo_url, image: hotel.logo_url } : {}),
+    ...(cleanPhone ? { telephone: cleanPhone } : {}),
+    ...(cleanEmail ? { email: cleanEmail } : {}),
+    ...(cleanAddress
+      ? {
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: cleanAddress,
+            addressLocality: isParPhuket ? 'Kathu, Phuket' : 'Phuket',
+            addressRegion: 'Phuket',
+            addressCountry: 'TH',
+          },
+        }
+      : {}),
+    ...(geoCoords
+      ? {
+          geo: {
+            '@type': 'GeoCoordinates',
+            latitude: geoCoords.lat,
+            longitude: geoCoords.lng,
+          },
+        }
+      : {}),
+    ...(highlights.length > 0
+      ? {
+          amenityFeature: highlights.map((h) => ({
+            '@type': 'LocationFeatureSpecification',
+            name: `${h.title} — ${h.subtitle}`,
+            value: true,
+          })),
+        }
+      : {}),
+    hasMap: mapDirectionsHref,
+    sameAs: socialSameAs,
+  };
+
+  return isParPhuket
+    ? {
+        '@context': 'https://schema.org',
+        '@graph': [
+          hotelEntity,
+          {
+            '@type': 'FAQPage',
+            mainEntity: [
+              {
+                '@type': 'Question',
+                name: 'โรงแรมไหนในภูเก็ตที่ตั้งอยู่ในสนามกอล์ฟ ย่านกะทู้? (Which hotel in Phuket is located inside a golf course?)',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'The Par Phuket (เดอะ พาร์ ภูเก็ต) เป็นโรงแรมสไตล์ Golf & Lifestyle ระดับ 4 ดาวในย่านกะทู้ จังหวัดภูเก็ต ที่โอบล้อมด้วยสนามกอล์ฟ Phuket Country Club (ภูเก็ต คันทรี คลับ) มีสระว่ายน้ำกลางแจ้ง ค่ายมวยไทย ห้องประชุมสัมมนา ที่จอดรถกว้างขวาง และอยู่ใกล้เขื่อนบางวาดและเซ็นทรัล ภูเก็ต (Surrounded by Phuket Country Club Golf Course in Kathu, Phuket).',
+                },
+              },
+            ],
+          },
+        ],
+      }
+    : {
+        '@context': 'https://schema.org',
+        ...hotelEntity,
+      };
 }
 
 export function localizeSlides(slides: HeroSlide[], locale: HotelLocale): HeroSlide[] {
@@ -272,6 +537,7 @@ export function getHotelUiText(locale: HotelLocale) {
         promotions: 'โปรโมชั่น',
         gallery: 'แกลเลอรี',
         contact: 'ติดต่อเรา',
+        privacyPolicy: 'นโยบายความเป็นส่วนตัว (PDPA)',
         discover: 'ค้นพบที่พัก',
         overview: 'ภาพรวม',
         offers: 'โปรโมชั่นพิเศษ',
@@ -373,6 +639,7 @@ export function getHotelUiText(locale: HotelLocale) {
       promotions: 'Promotions',
       gallery: 'Gallery',
       contact: 'Contact',
+      privacyPolicy: 'Privacy Policy (PDPA)',
       discover: 'Discover',
       overview: 'Overview',
       offers: 'Offers',

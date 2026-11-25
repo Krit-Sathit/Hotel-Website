@@ -1,9 +1,9 @@
 'use server';
 
 import { revalidatePath, updateTag } from 'next/cache';
-import { 
-  updateHotelGeneralSettings, 
-  updateHotelTheme, 
+import {
+  updateHotelGeneralSettings,
+  updateHotelTheme,
   updateHomepageLayout,
   saveHomepageSection,
   saveHeroSlides,
@@ -16,6 +16,7 @@ import {
   registerNewHotel,
   deleteHotel,
   getAllHotels,
+  getHotelBySlug,
   getRooms,
   getMediaItems,
   saveMediaItem,
@@ -23,12 +24,48 @@ import {
   deleteMediaItem,
   saveMediaOrder,
   clearFlowStayCache,
-  Hotel, 
   HotelTheme,
   Room,
   Promotion,
-  HeroSlide
+  HeroSlide,
 } from './mock-data';
+import { getVerifiedCmsSession, type CmsSessionPayload } from '@/lib/auth/cms-session';
+
+async function requireAuthorizedHotelSession(targetHotelId?: string): Promise<CmsSessionPayload> {
+  const session = await getVerifiedCmsSession();
+  if (!session) {
+    throw new Error('Authentication required. Please sign in to the CMS.');
+  }
+
+  if (session.role === 'super_admin' || !targetHotelId) {
+    return session;
+  }
+
+  const assigned = (session.hotelId || '').trim().toLowerCase();
+  const requested = targetHotelId.trim().toLowerCase();
+  if (!assigned) {
+    throw new Error('Forbidden: No hotel assigned to this account.');
+  }
+
+  if (assigned === requested) {
+    return session;
+  }
+
+  const [assignedHotel, requestedHotel] = await Promise.all([
+    getHotelBySlug(assigned),
+    getHotelBySlug(requested),
+  ]);
+
+  if (
+    assignedHotel &&
+    requestedHotel &&
+    (assignedHotel.id === requestedHotel.id || assignedHotel.slug === requestedHotel.slug)
+  ) {
+    return session;
+  }
+
+  throw new Error('Forbidden: You do not have permission to modify another hotel.');
+}
 
 function refreshHotelContent(hotelId?: string) {
   clearFlowStayCache(hotelId);
@@ -45,7 +82,7 @@ function refreshHotelContent(hotelId?: string) {
 // 1. GENERAL SETTINGS ACTIONS
 // -----------------------------------------------------------------------------
 export async function saveGeneralSettingsAction(
-  hotelId: string, 
+  hotelId: string,
   data: {
     name: string;
     email: string;
@@ -62,6 +99,7 @@ export async function saveGeneralSettingsAction(
   }
 ) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     await updateHotelGeneralSettings(hotelId, {
       name: data.name,
       email: data.email,
@@ -76,11 +114,10 @@ export async function saveGeneralSettingsAction(
         twitter: data.twitter,
         seo_title: data.seo_title?.trim() || '',
         seo_description: data.seo_description?.trim() || '',
-      }
+      },
     });
 
-    // Revalidate paths to ensure tenant site reflects changes instantly
-    refreshHotelContent();
+    refreshHotelContent(hotelId);
     return { success: true };
   } catch (error: any) {
     console.error('saveGeneralSettingsAction error:', error);
@@ -93,8 +130,9 @@ export async function saveGeneralSettingsAction(
 // -----------------------------------------------------------------------------
 export async function saveThemeSettingsAction(hotelId: string, theme: Partial<HotelTheme>) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     await updateHotelTheme(hotelId, theme);
-    refreshHotelContent();
+    refreshHotelContent(hotelId);
     return { success: true };
   } catch (error: any) {
     console.error('saveThemeSettingsAction error:', error);
@@ -107,8 +145,9 @@ export async function saveThemeSettingsAction(hotelId: string, theme: Partial<Ho
 // -----------------------------------------------------------------------------
 export async function saveHomepageLayoutAction(hotelId: string, layout: string[]) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     await updateHomepageLayout(hotelId, layout);
-    refreshHotelContent();
+    refreshHotelContent(hotelId);
     return { success: true };
   } catch (error: any) {
     console.error('saveHomepageLayoutAction error:', error);
@@ -132,8 +171,9 @@ export async function saveAboutSectionAction(
   }
 ) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     await saveHomepageSection(hotelId, 'about', content);
-    refreshHotelContent();
+    refreshHotelContent(hotelId);
     return { success: true };
   } catch (error: any) {
     console.error('saveAboutSectionAction error:', error);
@@ -146,8 +186,9 @@ export async function saveAboutSectionAction(
 // -----------------------------------------------------------------------------
 export async function saveHeroSlidesAction(hotelId: string, slides: HeroSlide[]) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     await saveHeroSlides(hotelId, slides);
-    refreshHotelContent();
+    refreshHotelContent(hotelId);
     return { success: true };
   } catch (error: any) {
     console.error('saveHeroSlidesAction error:', error);
@@ -160,8 +201,9 @@ export async function saveHeroSlidesAction(hotelId: string, slides: HeroSlide[])
 // -----------------------------------------------------------------------------
 export async function saveRoomAction(hotelId: string, roomData: Omit<Room, 'hotel_id'>) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     const room = await saveRoom(hotelId, roomData);
-    refreshHotelContent();
+    refreshHotelContent(hotelId);
     return { success: true, room };
   } catch (error: any) {
     console.error('saveRoomAction error:', error);
@@ -169,12 +211,9 @@ export async function saveRoomAction(hotelId: string, roomData: Omit<Room, 'hote
   }
 }
 
-export async function deleteRoomAction(
-  roomId: string,
-  hotelId?: string,
-  roomName?: string
-) {
+export async function deleteRoomAction(roomId: string, hotelId?: string, roomName?: string) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     await deleteRoom(roomId, hotelId, roomName);
     refreshHotelContent(hotelId);
     return { success: true };
@@ -186,6 +225,7 @@ export async function deleteRoomAction(
 
 export async function restoreHiddenRoomsAction(hotelId: string) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     await restoreHiddenRooms(hotelId);
     refreshHotelContent(hotelId);
     return { success: true };
@@ -198,8 +238,12 @@ export async function restoreHiddenRoomsAction(hotelId: string) {
 // -----------------------------------------------------------------------------
 // 6. PROMOTIONS MANAGER ACTIONS (CRUD)
 // -----------------------------------------------------------------------------
-export async function savePromotionAction(hotelId: string, promoData: Omit<Promotion, 'hotel_id'>) {
+export async function savePromotionAction(
+  hotelId: string,
+  promoData: Omit<Promotion, 'hotel_id'>
+) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     const promotion = await savePromotion(hotelId, promoData);
     refreshHotelContent(hotelId);
     return { success: true, promotion };
@@ -215,6 +259,7 @@ export async function deletePromotionAction(
   promoTitle?: string
 ) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     await deletePromotion(promoId, hotelId, promoTitle);
     refreshHotelContent(hotelId);
     return { success: true };
@@ -226,6 +271,7 @@ export async function deletePromotionAction(
 
 export async function restoreHiddenPromotionsAction(hotelId: string) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     await restoreHiddenPromotions(hotelId);
     refreshHotelContent(hotelId);
     return { success: true };
@@ -238,14 +284,14 @@ export async function restoreHiddenPromotionsAction(hotelId: string) {
 // -----------------------------------------------------------------------------
 // 7. PLATFORM ONBOARDING ACTIONS (Tenant Creation)
 // -----------------------------------------------------------------------------
-export async function registerNewHotelAction(
-  hotelName: string, 
-  slug: string, 
-  email: string
-) {
+export async function registerNewHotelAction(hotelName: string, slug: string, email: string) {
   try {
+    const session = await requireAuthorizedHotelSession();
+    if (session.role !== 'super_admin') {
+      throw new Error('Only Super Admins can register additional hotels from dashboard actions.');
+    }
     const hotelId = await registerNewHotel(hotelName, slug, email);
-    refreshHotelContent();
+    refreshHotelContent(hotelId);
     return { success: true, hotelId };
   } catch (error: any) {
     console.error('registerNewHotelAction error:', error);
@@ -258,8 +304,12 @@ export async function registerNewHotelAction(
 // -----------------------------------------------------------------------------
 export async function deleteHotelAction(hotelId: string) {
   try {
+    const session = await requireAuthorizedHotelSession(hotelId);
+    if (session.role !== 'super_admin') {
+      throw new Error('Only Super Admins can delete hotels.');
+    }
     await deleteHotel(hotelId);
-    refreshHotelContent();
+    refreshHotelContent(hotelId);
     return { success: true };
   } catch (error: any) {
     console.error('deleteHotelAction error:', error);
@@ -269,8 +319,13 @@ export async function deleteHotelAction(hotelId: string) {
 
 export async function getAllHotelsAction() {
   try {
+    const session = await requireAuthorizedHotelSession();
     const hotels = await getAllHotels();
-    return { success: true, hotels: hotels.map(h => ({ id: h.id, name: h.name })) };
+    const visible =
+      session.role === 'super_admin'
+        ? hotels
+        : hotels.filter((h) => h.id === session.hotelId || h.slug === session.hotelId);
+    return { success: true, hotels: visible.map((h) => ({ id: h.id, name: h.name })) };
   } catch (error: any) {
     console.error('getAllHotelsAction error:', error);
     return { success: false, error: error.message, hotels: [] };
@@ -282,6 +337,7 @@ export async function getAllHotelsAction() {
 // -----------------------------------------------------------------------------
 export async function getMediaItemsAction(hotelId: string) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     const items = await getMediaItems(hotelId);
     return { success: true, items };
   } catch (error: any) {
@@ -292,8 +348,9 @@ export async function getMediaItemsAction(hotelId: string) {
 
 export async function saveMediaItemAction(hotelId: string, data: any) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     const item = await saveMediaItem(hotelId, data);
-    refreshHotelContent();
+    refreshHotelContent(hotelId);
     return { success: true, item };
   } catch (error: any) {
     console.error('saveMediaItemAction error:', error);
@@ -303,6 +360,7 @@ export async function saveMediaItemAction(hotelId: string, data: any) {
 
 export async function updateMediaItemCategoryAction(mediaId: string, category: string) {
   try {
+    await requireAuthorizedHotelSession();
     await updateMediaItemCategory(mediaId, category);
     refreshHotelContent();
     return { success: true };
@@ -314,6 +372,7 @@ export async function updateMediaItemCategoryAction(mediaId: string, category: s
 
 export async function deleteMediaItemAction(mediaId: string) {
   try {
+    await requireAuthorizedHotelSession();
     await deleteMediaItem(mediaId);
     refreshHotelContent();
     return { success: true };
@@ -325,6 +384,7 @@ export async function deleteMediaItemAction(mediaId: string) {
 
 export async function saveMediaOrderAction(ids: string[]) {
   try {
+    await requireAuthorizedHotelSession();
     await saveMediaOrder(ids);
     refreshHotelContent();
     return { success: true };
@@ -334,15 +394,20 @@ export async function saveMediaOrderAction(ids: string[]) {
   }
 }
 
-export async function associatePhotoWithRoomAction(hotelId: string, photoUrl: string, roomId: string | null) {
+export async function associatePhotoWithRoomAction(
+  hotelId: string,
+  photoUrl: string,
+  roomId: string | null
+) {
   try {
+    await requireAuthorizedHotelSession(hotelId);
     const roomsList = await getRooms(hotelId);
     const savePromises: Promise<Room>[] = [];
-    
+
     for (const room of roomsList) {
       let changed = false;
       const gallery = room.gallery || [];
-      
+
       if (roomId && room.id === roomId) {
         if (!gallery.includes(photoUrl)) {
           room.gallery = [...gallery, photoUrl];
@@ -350,11 +415,11 @@ export async function associatePhotoWithRoomAction(hotelId: string, photoUrl: st
         }
       } else {
         if (gallery.includes(photoUrl)) {
-          room.gallery = gallery.filter(url => url !== photoUrl);
+          room.gallery = gallery.filter((url) => url !== photoUrl);
           changed = true;
         }
       }
-      
+
       if (changed) {
         savePromises.push(saveRoom(hotelId, room));
       }
@@ -369,4 +434,3 @@ export async function associatePhotoWithRoomAction(hotelId: string, photoUrl: st
     return { success: false, error: error.message };
   }
 }
-

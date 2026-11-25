@@ -10,9 +10,11 @@ import type {
   ContactMessage
 } from './mock-data';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const serverEnv =
+  typeof window === 'undefined' ? process.env : ({} as Record<string, string | undefined>);
+const supabaseUrl = serverEnv['SUPABASE_URL'] || serverEnv['NEXT_PUBLIC_SUPABASE_URL'];
+const supabaseAnonKey = serverEnv['SUPABASE_ANON_KEY'] || serverEnv['NEXT_PUBLIC_SUPABASE_ANON_KEY'];
+const supabaseServiceRoleKey = serverEnv['SUPABASE_SERVICE_ROLE_KEY'];
 const supabaseServerKey = supabaseServiceRoleKey || supabaseAnonKey;
 
 export const isSupabaseConfigured = !!supabaseUrl && !!supabaseServerKey;

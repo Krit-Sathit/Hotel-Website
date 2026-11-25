@@ -9,6 +9,7 @@ import {
   HOTEL_LOCALE_COOKIE,
   parseHotelLocale,
   localizePromotions,
+  sanitizePromotionsForPublicClient,
   getHotelUiText,
 } from '@/lib/i18n/hotel-locale';
 
@@ -30,11 +31,13 @@ export default async function PromotionsPage({ params }: PromotionsPageProps) {
   const rawHost = headerList.get('x-forwarded-host') || headerList.get('host') || '';
   const tenantPrefix = resolveTenantPrefix(rawHost, tenant);
 
-  const promotions = localizePromotions(await getPromotions(hotel.id), locale);
+  const promotions = sanitizePromotionsForPublicClient(
+    localizePromotions(await getPromotions(hotel.id), locale)
+  );
 
   return (
     <div className="pt-8 bg-slate-50 dark:bg-slate-900/40">
-      <PageViewTracker hotelId={hotel.id} pagePath="/promotions" />
+      <PageViewTracker hotelId={hotel.slug || tenant} pagePath="/promotions" />
       {promotions.length > 0 ? (
         <PromotionsSection promotions={promotions} bookingUrl={getBookingEngineUrl(hotel.slug, tenantPrefix)} />
       ) : (
