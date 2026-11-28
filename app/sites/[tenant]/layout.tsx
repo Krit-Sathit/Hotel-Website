@@ -35,6 +35,8 @@ export async function generateMetadata({ params }: Pick<TenantLayoutProps, 'para
     ? `https://${hotel.custom_domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`
     : undefined;
 
+  const iconUrl = hotel?.favicon_url || hotel?.logo_url || '/hotel-icon.svg';
+
   return {
     title: seo.title,
     description: seo.description,
@@ -51,7 +53,9 @@ export async function generateMetadata({ params }: Pick<TenantLayoutProps, 'para
       description: seo.description,
     },
     icons: {
-      icon: '/hotel-icon.svg',
+      icon: [{ url: iconUrl }],
+      shortcut: [iconUrl],
+      apple: [iconUrl],
     },
   };
 }

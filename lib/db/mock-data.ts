@@ -950,13 +950,16 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
   if (!normSlug) return hotel;
   const map = await getHotelCustomizationMap();
   const override = map.get(normSlug);
-  const fallbackCustomDomain =
-    normSlug === 'anresidencepatong' || normSlug === 'anresidencepatongphuket'
-      ? 'www.annpatong.com'
-      : hotel.custom_domain;
+  const isAnnPatong =
+    normSlug === 'anresidencepatong' || normSlug === 'anresidencepatongphuket';
+  const fallbackCustomDomain = isAnnPatong ? 'www.annpatong.com' : hotel.custom_domain;
+  const fallbackLogoUrl = isAnnPatong ? '/brands/annpatong-logo.png' : hotel.logo_url;
+  const fallbackFaviconUrl = isAnnPatong ? '/brands/annpatong-icon.png' : hotel.favicon_url;
   if (!override) {
     return {
       ...hotel,
+      logo_url: hotel.logo_url || fallbackLogoUrl,
+      favicon_url: hotel.favicon_url || fallbackFaviconUrl,
       custom_domain: hotel.custom_domain || fallbackCustomDomain,
       google_map_url: normalizeMapEmbedUrl(hotel.google_map_url, hotel.address),
     };
@@ -989,6 +992,8 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
   return {
     ...hotel,
     name: hotel.name?.trim() || override.name?.trim() || hotel.name,
+    logo_url: hotel.logo_url || override.logo_url || fallbackLogoUrl,
+    favicon_url: hotel.favicon_url || override.favicon_url || fallbackFaviconUrl,
     email: hotel.email?.trim() || override.email?.trim() || '',
     phone: hotel.phone?.trim() || override.phone?.trim() || '',
     address: nextAddress,

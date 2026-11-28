@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: 'FlowStay CMS - Multi-Tenant Hotel Website Platform',
   description: 'Deploy premium, high-performance hotel websites integrated directly with the FlowStay Booking Engine in seconds.',
   robots: 'index, follow',
+  icons: {
+    icon: '/hotel-icon.svg',
+  },
 };
 
 export const viewport = {

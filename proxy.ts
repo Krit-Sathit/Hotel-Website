@@ -53,6 +53,11 @@ export default function proxy(request: NextRequest) {
     host.endsWith('.flowstay.live') ||
     host.endsWith('.vercel.app')
   ) {
+    if (pathname === '/favicon.ico') {
+      const url = request.nextUrl.clone();
+      url.pathname = '/hotel-icon.svg';
+      return withSecurityHeaders(NextResponse.rewrite(url));
+    }
     return withSecurityHeaders(NextResponse.next());
   }
 
@@ -70,6 +75,13 @@ export default function proxy(request: NextRequest) {
       : null);
 
   if (slug) {
+    if (pathname === '/favicon.ico') {
+      const url = request.nextUrl.clone();
+      url.pathname =
+        slug === 'a-n-residence-patong' ? '/brands/annpatong-icon.png' : '/hotel-icon.svg';
+      return withSecurityHeaders(NextResponse.rewrite(url));
+    }
+
     const legacyDestination = LEGACY_PATHS[pathname];
     if (legacyDestination) {
       const url = request.nextUrl.clone();
@@ -92,6 +104,6 @@ export default function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api|storage|supabase-media|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
+    '/((?!api|storage|supabase-media|brands|_next/static|_next/image|sitemap.xml|robots.txt).*)',
   ],
 };

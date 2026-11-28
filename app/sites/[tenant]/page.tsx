@@ -55,6 +55,7 @@ export async function generateMetadata({
   if (!hotel) return {};
 
   const seo = resolveHotelSeo(hotel);
+  const iconUrl = hotel.favicon_url || hotel.logo_url || '/hotel-icon.svg';
   const canonicalUrl = hotel.custom_domain
     ? `https://${hotel.custom_domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`
     : undefined;
@@ -63,6 +64,11 @@ export async function generateMetadata({
     title: seo.title,
     description: seo.description,
     ...(canonicalUrl ? { alternates: { canonical: canonicalUrl } } : {}),
+    icons: {
+      icon: [{ url: iconUrl }],
+      shortcut: [iconUrl],
+      apple: [iconUrl],
+    },
     openGraph: {
       title: seo.title,
       description: seo.description,
