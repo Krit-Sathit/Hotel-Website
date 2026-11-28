@@ -17,6 +17,7 @@ export interface HotelOption {
   id: string;
   name: string;
   slug?: string;
+  customDomain?: string | null;
 }
 
 interface TenantSelectorProps {
@@ -29,6 +30,7 @@ interface ActiveHotelChangedDetail {
   hotelId: string;
   hotelName?: string;
   hotelSlug?: string;
+  customDomain?: string | null;
 }
 
 export function ActiveTenantName({ initialName }: { initialName: string }) {
@@ -52,12 +54,31 @@ export function ActiveTenantName({ initialName }: { initialName: string }) {
   return <span className="text-accent font-bold">{name}</span>;
 }
 
-export function ActiveWebsiteLink({ initialSlug }: { initialSlug: string }) {
+function resolveKnownCustomDomain(slug?: string, explicitDomain?: string | null): string | null {
+  if (explicitDomain && explicitDomain.trim()) {
+    return explicitDomain.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  }
+  const s = (slug || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (s === 'anresidencepatong' || s === 'anresidencepatongphuket') return 'www.annpatong.com';
+  if (s === 'theparphuket') return 'www.theparphuket.com';
+  if (s === 'phuketairportvilla') return 'phuketairportvilla.com';
+  return null;
+}
+
+export function ActiveWebsiteLink({
+  initialSlug,
+  initialCustomDomain,
+}: {
+  initialSlug: string;
+  initialCustomDomain?: string | null;
+}) {
   const [slug, setSlug] = useState(initialSlug);
+  const [customDomain, setCustomDomain] = useState<string | null | undefined>(initialCustomDomain);
 
   useEffect(() => {
     setSlug(initialSlug);
-  }, [initialSlug]);
+    setCustomDomain(initialCustomDomain);
+  }, [initialSlug, initialCustomDomain]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -65,14 +86,20 @@ export function ActiveWebsiteLink({ initialSlug }: { initialSlug: string }) {
       if (detail?.hotelSlug) {
         setSlug(detail.hotelSlug);
       }
+      if (detail && 'customDomain' in detail) {
+        setCustomDomain(detail.customDomain);
+      }
     };
     window.addEventListener('active-hotel-changed', handler);
     return () => window.removeEventListener('active-hotel-changed', handler);
   }, []);
 
+  const resolvedDomain = resolveKnownCustomDomain(slug, customDomain);
+  const href = resolvedDomain ? `https://${resolvedDomain}` : `/sites/${slug}`;
+
   return (
     <a
-      href={`/sites/${slug}`}
+      href={href}
       target="_blank"
       rel="noreferrer"
       className="flex items-center justify-between w-full px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-[11px] font-bold tracking-wider text-accent uppercase transition-colors"
@@ -197,6 +224,7 @@ export default function TenantSelector({
       hotelId: option.id,
       hotelName: option.name,
       hotelSlug: option.slug,
+      customDomain: option.customDomain ?? null,
     };
 
     void loadAdminBundle({ hotelId: option.id, force: true }).then((bundle) => {
@@ -206,6 +234,7 @@ export default function TenantSelector({
             hotelId: bundle?.hotel?.id || option.id,
             hotelName: bundle?.hotel?.name || option.name,
             hotelSlug: bundle?.hotel?.slug || option.slug,
+            customDomain: bundle?.hotel?.custom_domain ?? option.customDomain ?? null,
           },
         })
       );

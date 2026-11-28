@@ -75,8 +75,8 @@ export default async function DashboardLayout({ children }: DashboardLayoutProps
 
   const hotelsList =
     userRole === 'super_admin'
-      ? allHotels.map(h => ({ id: h.id, name: h.name, slug: h.slug }))
-      : [{ id: hotel.id, name: hotel.name, slug: hotel.slug }];
+      ? allHotels.map(h => ({ id: h.id, name: h.name, slug: h.slug, customDomain: h.custom_domain }))
+      : [{ id: hotel.id, name: hotel.name, slug: hotel.slug, customDomain: hotel.custom_domain }];
 
   return (
     <div className="flex h-screen bg-slate-50 text-slate-800 overflow-hidden dashboard-light-override">
@@ -116,7 +116,7 @@ export default async function DashboardLayout({ children }: DashboardLayoutProps
         {/* Sidebar bottom footer */}
         <div className="p-4 border-t border-slate-100 space-y-2">
           {/* Quick view website link */}
-          <ActiveWebsiteLink initialSlug={hotel.slug} />
+          <ActiveWebsiteLink initialSlug={hotel.slug} initialCustomDomain={hotel.custom_domain} />
 
           {/* Sign Out endpoint clears HttpOnly session */}
           <a
