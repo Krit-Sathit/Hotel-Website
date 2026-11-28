@@ -9,6 +9,8 @@ const DOMAIN_TO_SLUG: Record<string, string> = {
   'www.phuketairportvilla.com': 'phuket-airport-villa',
   'phuketairvilla.com': 'phuket-airport-villa',
   'www.phuketairvilla.com': 'phuket-airport-villa',
+  'annpatong.com': 'a-n-residence-patong',
+  'www.annpatong.com': 'a-n-residence-patong',
 };
 
 const LEGACY_PATHS: Record<string, string> = {
@@ -61,6 +63,8 @@ export default function proxy(request: NextRequest) {
     host.includes('phuketairvilla') ||
     host.includes('airportvilla')
       ? 'phuket-airport-villa'
+      : host.includes('annpatong')
+      ? 'a-n-residence-patong'
       : host.includes('thepar')
       ? 'the-par-phuket'
       : null);

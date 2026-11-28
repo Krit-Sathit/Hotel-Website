@@ -21,6 +21,8 @@ export default async function PlatformLandingPage() {
     'www.phuketairportvilla.com': 'phuket-airport-villa',
     'phuketairvilla.com': 'phuket-airport-villa',
     'www.phuketairvilla.com': 'phuket-airport-villa',
+    'annpatong.com': 'a-n-residence-patong',
+    'www.annpatong.com': 'a-n-residence-patong',
   };
 
   const matchedSlug = DOMAIN_TO_SLUG[host] || DOMAIN_TO_SLUG[normalizedHost];
@@ -41,6 +43,9 @@ export default async function PlatformLandingPage() {
   if (!isPlatformHost) {
     if (host.includes('phuketairport') || host.includes('airportvilla') || host.includes('phuketairvilla')) {
       redirect('/sites/phuket-airport-villa');
+    }
+    if (host.includes('annpatong')) {
+      redirect('/sites/a-n-residence-patong');
     }
     if (host.includes('thepar') || host.includes('the-par')) {
       redirect('/sites/the-par-phuket');

@@ -777,6 +777,8 @@ const FLOWSTAY_LEGACY_ALIASES: Record<string, string> = {
   'the-par-phuket': 'theparphuket',
   'theparphuket.com': 'theparphuket',
   'www.theparphuket.com': 'theparphuket',
+  'annpatong.com': 'a-n-residence-patong',
+  'www.annpatong.com': 'a-n-residence-patong',
 };
 
 const NON_FLOWSTAY_KEYS = new Set([
@@ -948,9 +950,14 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
   if (!normSlug) return hotel;
   const map = await getHotelCustomizationMap();
   const override = map.get(normSlug);
+  const fallbackCustomDomain =
+    normSlug === 'anresidencepatong' || normSlug === 'anresidencepatongphuket'
+      ? 'www.annpatong.com'
+      : hotel.custom_domain;
   if (!override) {
     return {
       ...hotel,
+      custom_domain: hotel.custom_domain || fallbackCustomDomain,
       google_map_url: normalizeMapEmbedUrl(hotel.google_map_url, hotel.address),
     };
   }
@@ -989,7 +996,7 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
     custom_domain:
       override.custom_domain && String(override.custom_domain).trim()
         ? String(override.custom_domain).trim()
-        : hotel.custom_domain,
+        : hotel.custom_domain || fallbackCustomDomain,
     social_links: mergedSocials,
       theme: override.theme
         ? {

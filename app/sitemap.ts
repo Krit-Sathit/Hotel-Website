@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/promotions', changeFrequency: 'daily', priority: 0.85 },
     { path: '/gallery', changeFrequency: 'weekly', priority: 0.75 },
     { path: '/contact', changeFrequency: 'weekly', priority: 0.7 },
+    { path: '/privacy', changeFrequency: 'weekly', priority: 0.5 },
   ];
 
   return paths.map((p) => ({
