@@ -124,7 +124,8 @@ export function buildGoogleDirectionsUrl(
   if (coords) {
     return `https://www.google.com/maps/dir/?api=1&destination=${coords.lat},${coords.lng}`;
   }
-  const query = `${address || hotelName || ''}`.trim();
+  const parts = [hotelName?.trim(), address?.trim()].filter(Boolean) as string[];
+  const query = parts.join(' ').trim();
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 

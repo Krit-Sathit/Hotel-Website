@@ -38,7 +38,7 @@ import {
   updateSupabaseMediaItemCategory,
   deleteSupabaseMediaItem
 } from './supabase-client';
-import { normalizeMapEmbedUrl } from '@/lib/map-utils';
+import { extractLatLng, normalizeMapEmbedUrl } from '@/lib/map-utils';
 
 // Define TS Interfaces for our database schema
 export interface HotelTheme {
@@ -973,10 +973,11 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
   }
 
   const nextAddress = hotel.address?.trim() || override.address?.trim() || '';
-  const nextMapUrl = normalizeMapEmbedUrl(
-    override.google_map_url?.trim() || hotel.google_map_url,
-    nextAddress
-  );
+  const flowstayHasExactCoords = Boolean(extractLatLng(hotel.google_map_url));
+  const preferredMapSource = flowstayHasExactCoords
+    ? hotel.google_map_url
+    : override.google_map_url?.trim() || hotel.google_map_url;
+  const nextMapUrl = normalizeMapEmbedUrl(preferredMapSource, nextAddress);
 
   const mergedSocials = { ...hotel.social_links };
   if (override.social_links) {
