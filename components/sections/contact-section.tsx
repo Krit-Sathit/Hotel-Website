@@ -14,6 +14,7 @@ interface ContactSectionProps {
     facebook?: string;
     instagram?: string;
     whatsapp?: string;
+    line?: string;
     twitter?: string;
   };
 }
@@ -142,13 +143,29 @@ export default function ContactSection({
           {socials && Object.values(socials).some(Boolean) && (
             <div className="space-y-3 pt-4 border-t border-slate-200/40 dark:border-slate-800/30">
               <h4 className="text-xs font-bold tracking-widest uppercase text-slate-400">Direct Chat channels</h4>
-              <div className="flex gap-4">
+              <div className="flex flex-wrap gap-4">
+                {socials.line && (
+                  <a
+                    href={
+                      socials.line.startsWith('http')
+                        ? socials.line
+                        : socials.line.startsWith('@')
+                        ? `https://line.me/R/ti/p/${encodeURIComponent(socials.line)}`
+                        : `https://line.me/ti/p/~${encodeURIComponent(socials.line)}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-slate-600 hover:text-accent transition-colors text-xs tracking-wider font-semibold"
+                  >
+                    LINE ({socials.line})
+                  </a>
+                )}
                 {socials.whatsapp && (
                   <a 
                     href={socials.whatsapp} 
                     target="_blank" 
                     rel="noreferrer" 
-                    className="text-slate-400 hover:text-accent transition-colors text-xs tracking-wider font-semibold"
+                    className="text-slate-600 hover:text-accent transition-colors text-xs tracking-wider font-semibold"
                   >
                     WhatsApp
                   </a>
@@ -158,7 +175,7 @@ export default function ContactSection({
                     href={socials.instagram} 
                     target="_blank" 
                     rel="noreferrer" 
-                    className="text-slate-400 hover:text-accent transition-colors text-xs tracking-wider font-semibold"
+                    className="text-slate-600 hover:text-accent transition-colors text-xs tracking-wider font-semibold"
                   >
                     Instagram
                   </a>
@@ -168,7 +185,7 @@ export default function ContactSection({
                     href={socials.facebook} 
                     target="_blank" 
                     rel="noreferrer" 
-                    className="text-slate-400 hover:text-accent transition-colors text-xs tracking-wider font-semibold"
+                    className="text-slate-600 hover:text-accent transition-colors text-xs tracking-wider font-semibold"
                   >
                     Facebook
                   </a>
