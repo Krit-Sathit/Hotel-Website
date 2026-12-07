@@ -779,6 +779,8 @@ const FLOWSTAY_LEGACY_ALIASES: Record<string, string> = {
   'www.theparphuket.com': 'theparphuket',
   'annpatong.com': 'a-n-residence-patong',
   'www.annpatong.com': 'a-n-residence-patong',
+  'cozydmk.com': 'cozy-donmueang-hotel',
+  'www.cozydmk.com': 'cozy-donmueang-hotel',
 };
 
 const NON_FLOWSTAY_KEYS = new Set([
@@ -952,7 +954,12 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
   const override = map.get(normSlug);
   const isAnnPatong =
     normSlug === 'anresidencepatong' || normSlug === 'anresidencepatongphuket';
-  const fallbackCustomDomain = isAnnPatong ? 'www.annpatong.com' : hotel.custom_domain;
+  const isCozyDmk = normSlug === 'cozydonmueanghotel' || normSlug === 'cozydmk';
+  const fallbackCustomDomain = isAnnPatong
+    ? 'www.annpatong.com'
+    : isCozyDmk
+    ? 'www.cozydmk.com'
+    : hotel.custom_domain;
   const fallbackLogoUrl = isAnnPatong ? '/brands/annpatong-logo.png' : hotel.logo_url;
   const fallbackFaviconUrl = isAnnPatong ? '/brands/annpatong-icon.png' : hotel.favicon_url;
   if (!override) {

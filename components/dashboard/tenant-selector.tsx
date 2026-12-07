@@ -60,6 +60,7 @@ function resolveKnownCustomDomain(slug?: string, explicitDomain?: string | null)
   }
   const s = (slug || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
   if (s === 'anresidencepatong' || s === 'anresidencepatongphuket') return 'www.annpatong.com';
+  if (s === 'cozydonmueanghotel' || s === 'cozydmk') return 'www.cozydmk.com';
   if (s === 'theparphuket') return 'www.theparphuket.com';
   if (s === 'phuketairportvilla') return 'phuketairportvilla.com';
   return null;
