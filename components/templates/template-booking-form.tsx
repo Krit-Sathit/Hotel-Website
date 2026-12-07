@@ -679,11 +679,12 @@ export default function TemplateBookingForm({
   }
 
   // 5. STANDARD HORIZONTAL BAR (#01 Classic, #04 Grand Crest, #15 Triptych)
+  const horizontalInputBg = palette.bgIsDark ? inputSurfaceBg : palette.cardBg;
   return (
     <div
       className="w-full border-b py-3 px-4 @3xl:px-6 shadow-xs"
       style={{
-        backgroundColor: palette.cardBg,
+        backgroundColor: withAlpha(palette.bg, 0.96),
         borderColor: palette.cardBorder,
         color: palette.text,
       }}
@@ -702,7 +703,7 @@ export default function TemplateBookingForm({
         <div className="grid grid-cols-1 @sm:grid-cols-2 @3xl:grid-cols-4 gap-2 flex-1 min-w-0">
           <label
             className="border rounded-lg px-2.5 py-1.5 text-left min-w-0"
-            style={{ backgroundColor: inputSurfaceBg, borderColor: palette.cardBorder }}
+            style={{ backgroundColor: horizontalInputBg, borderColor: palette.cardBorder }}
           >
             <span className="text-[9px] font-bold uppercase block" style={{ color: palette.mutedText }}>
               {ui.bookingForm.checkIn}
@@ -717,7 +718,7 @@ export default function TemplateBookingForm({
           </label>
           <label
             className="border rounded-lg px-2.5 py-1.5 text-left min-w-0"
-            style={{ backgroundColor: inputSurfaceBg, borderColor: palette.cardBorder }}
+            style={{ backgroundColor: horizontalInputBg, borderColor: palette.cardBorder }}
           >
             <span className="text-[9px] font-bold uppercase block" style={{ color: palette.mutedText }}>
               {ui.bookingForm.checkOut}
@@ -733,7 +734,7 @@ export default function TemplateBookingForm({
           </label>
           <label
             className="border rounded-lg px-2.5 py-1.5 text-left min-w-0"
-            style={{ backgroundColor: inputSurfaceBg, borderColor: palette.cardBorder }}
+            style={{ backgroundColor: horizontalInputBg, borderColor: palette.cardBorder }}
           >
             <span className="text-[9px] font-bold uppercase block" style={{ color: palette.mutedText }}>
               {ui.bookingForm.guests}
@@ -742,7 +743,7 @@ export default function TemplateBookingForm({
               value={adults}
               onChange={(e) => setAdults(e.target.value)}
               className="w-full min-w-0 text-xs font-bold outline-none"
-              style={{ color: palette.text, backgroundColor: inputSurfaceBg }}
+              style={{ color: palette.text, backgroundColor: horizontalInputBg }}
             >
               <option value="1">{ui.bookingForm.adult1}</option>
               <option value="2">{ui.bookingForm.adults2}</option>
@@ -752,7 +753,7 @@ export default function TemplateBookingForm({
           </label>
           <label
             className="border rounded-lg px-2.5 py-1.5 text-left min-w-0"
-            style={{ backgroundColor: inputSurfaceBg, borderColor: palette.cardBorder }}
+            style={{ backgroundColor: horizontalInputBg, borderColor: palette.cardBorder }}
           >
             <span className="text-[9px] font-bold uppercase block" style={{ color: palette.mutedText }}>
               {ui.bookingForm.promoCode}

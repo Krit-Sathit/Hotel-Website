@@ -1199,7 +1199,7 @@ export default function HotelTemplateHome({
     // 3. Standard / Centered / Luxury Top Header
     const isLux = activeTheme.header_layout === 'luxury';
     const isCentered = activeTheme.header_layout === 'centered';
-    const headerSurfaceBg = isLux ? primaryColor : withAlpha(cardBg, 0.96);
+    const headerSurfaceBg = isLux ? primaryColor : withAlpha(bgColor, 0.96);
     const headerFg = isLux ? primaryText : textColor;
     const headerBrandColor = isLux ? accentColor : isDark ? textColor : primaryColor;
 
@@ -1283,14 +1283,16 @@ export default function HotelTemplateHome({
           <div className="@3xl:hidden px-4 py-3 flex items-center justify-between gap-2.5">
             <a
               href={isPreview ? '#top' : tenantPrefix || '/'}
-              className="flex items-center gap-2 text-left min-w-0"
+              className="flex items-center gap-2.5 text-left min-w-0"
             >
               {hotel.logo_url && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={cleanImg(hotel.logo_url)}
                   alt={hotel.name}
-                  className="w-8 h-8 rounded-md object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+                  className={`h-9 w-auto max-w-[110px] object-contain shrink-0 ${
+                    isLux || isDark ? 'rounded-md bg-white/95 p-1' : ''
+                  }`}
                 />
               )}
               <div className="min-w-0">
@@ -1340,7 +1342,17 @@ export default function HotelTemplateHome({
           {/* DESKTOP HEADER (@3xl+) */}
           {isCentered ? (
             <div className="hidden @3xl:block max-w-7xl mx-auto px-6 py-4 text-center space-y-3">
-              <div>
+              <div className="flex flex-col items-center">
+                {hotel.logo_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={cleanImg(hotel.logo_url)}
+                    alt={hotel.name}
+                    className={`h-14 w-auto max-w-[180px] object-contain mb-1.5 ${
+                      isLux || isDark ? 'rounded-md bg-white/95 p-1' : ''
+                    }`}
+                  />
+                )}
                 <a
                   href={isPreview ? '#top' : tenantPrefix || '/'}
                   className="text-2xl font-bold uppercase tracking-[0.22em] block"
@@ -1371,17 +1383,19 @@ export default function HotelTemplateHome({
               </nav>
             </div>
           ) : (
-            <div className="hidden @3xl:flex max-w-7xl mx-auto px-6 py-4 items-center justify-between gap-4">
+            <div className="hidden @3xl:flex max-w-7xl mx-auto px-6 py-3.5 items-center justify-between gap-4">
               <a
                 href={isPreview ? '#top' : tenantPrefix || '/'}
-                className="flex items-center gap-3 text-left min-w-0"
+                className="flex items-center gap-3.5 text-left min-w-0"
               >
                 {hotel.logo_url && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={cleanImg(hotel.logo_url)}
                     alt={hotel.name}
-                    className="w-10 h-10 rounded-md object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+                    className={`h-12 @5xl:h-13 w-auto max-w-[150px] object-contain shrink-0 ${
+                      isLux || isDark ? 'rounded-md bg-white/95 p-1' : ''
+                    }`}
                   />
                 )}
                 <div className="min-w-0">

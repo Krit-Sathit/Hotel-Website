@@ -902,6 +902,8 @@ async function getHotelCustomizationMap(): Promise<Map<string, Partial<Hotel>>> 
 
   const extractOverrides = (h: Hotel): Partial<Hotel> => ({
     name: h.name,
+    logo_url: h.logo_url,
+    favicon_url: h.favicon_url,
     email: h.email,
     phone: h.phone,
     address: h.address,
@@ -960,8 +962,26 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
     : isCozyDmk
     ? 'www.cozydmk.com'
     : hotel.custom_domain;
-  const fallbackLogoUrl = isAnnPatong ? '/brands/annpatong-logo.png' : hotel.logo_url;
-  const fallbackFaviconUrl = isAnnPatong ? '/brands/annpatong-icon.png' : hotel.favicon_url;
+  const fallbackLogoUrl = isAnnPatong
+    ? '/brands/annpatong-logo.png'
+    : isCozyDmk
+    ? '/brands/cozydmk-logo.png'
+    : hotel.logo_url;
+  const fallbackFaviconUrl = isAnnPatong
+    ? '/brands/annpatong-icon.png'
+    : isCozyDmk
+    ? '/brands/cozydmk-icon.png'
+    : hotel.favicon_url;
+  const cozyBrandTheme: Partial<HotelTheme> | null = isCozyDmk
+    ? {
+        primary_color: '#1E4264',
+        secondary_color: '#15314B',
+        accent_color: '#B58952',
+        background_color: '#F5EDE2',
+        text_color: '#162F48',
+        dark_mode: false,
+      }
+    : null;
   if (!override) {
     return {
       ...hotel,
@@ -969,6 +989,7 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
       favicon_url: hotel.favicon_url || fallbackFaviconUrl,
       custom_domain: hotel.custom_domain || fallbackCustomDomain,
       google_map_url: normalizeMapEmbedUrl(hotel.google_map_url, hotel.address),
+      theme: cozyBrandTheme ? { ...hotel.theme, ...cozyBrandTheme } : hotel.theme,
     };
   }
 
@@ -997,6 +1018,29 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
     }
   }
 
+  const baseMergedTheme = override.theme
+    ? {
+        ...hotel.theme,
+        ...override.theme,
+      }
+    : hotel.theme;
+  const shouldApplyCozyBrandPalette =
+    Boolean(cozyBrandTheme) &&
+    (!override.theme ||
+      ['#ffffff', '#f2ecd4', ''].includes(
+        String(override.theme.background_color || '').trim().toLowerCase()
+      ) ||
+      ['#0f172a', '#0c4a6e', ''].includes(
+        String(override.theme.primary_color || '').trim().toLowerCase()
+      ));
+  const resolvedTheme =
+    shouldApplyCozyBrandPalette && cozyBrandTheme
+      ? {
+          ...baseMergedTheme,
+          ...cozyBrandTheme,
+        }
+      : baseMergedTheme;
+
   return {
     ...hotel,
     name: hotel.name?.trim() || override.name?.trim() || hotel.name,
@@ -1011,17 +1055,12 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
         ? String(override.custom_domain).trim()
         : hotel.custom_domain || fallbackCustomDomain,
     social_links: mergedSocials,
-      theme: override.theme
-        ? {
-            ...hotel.theme,
-            ...override.theme,
-          }
-        : hotel.theme,
-      homepage_layout:
-        Array.isArray(override.homepage_layout) && override.homepage_layout.length > 0
-          ? override.homepage_layout
-          : hotel.homepage_layout,
-    };
+    theme: resolvedTheme,
+    homepage_layout:
+      Array.isArray(override.homepage_layout) && override.homepage_layout.length > 0
+        ? override.homepage_layout
+        : hotel.homepage_layout,
+  };
   }
 
 function cacheFlowStayBundle(requestedKey: string, bundle: FlowStayWebsiteBundle | null) {

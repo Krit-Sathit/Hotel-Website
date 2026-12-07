@@ -144,6 +144,11 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
               ? 'bg-slate-950/90 text-white border-b border-slate-800/60'
               : 'bg-white/95 border-b border-slate-250/30'
           }`}
+          style={
+            theme.header_layout !== 'luxury' && !theme.dark_mode && theme.background_color
+              ? { backgroundColor: theme.background_color }
+              : undefined
+          }
         >
           {theme.header_layout === 'centered' ? (
             <div className="max-w-7xl mx-auto px-6 py-4">
@@ -157,7 +162,9 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
                     <img
                       src={hotel.logo_url}
                       alt={hotel.name}
-                      className="h-10 w-10 object-contain rounded-md bg-white/80 p-0.5 border border-slate-200/60 mb-1.5"
+                      className={`h-12 w-auto max-w-[160px] object-contain mb-1.5 ${
+                        theme.dark_mode ? 'rounded-md bg-white/90 p-1' : ''
+                      }`}
                     />
                   )}
                   <span
@@ -199,13 +206,17 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
           ) : (
             <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
               {/* BRAND LOGO / NAME */}
-              <Link href={tenantPrefix || '/'} className="flex items-center gap-3 text-left group">
+              <Link href={tenantPrefix || '/'} className="flex items-center gap-3.5 text-left group">
                 {hotel.logo_url && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={hotel.logo_url}
                     alt={hotel.name}
-                    className="h-10 w-10 md:h-11 md:w-11 object-contain rounded-md bg-white/80 p-0.5 border border-slate-200/60 shrink-0"
+                    className={`h-11 md:h-12 w-auto max-w-[150px] object-contain shrink-0 ${
+                      theme.header_layout === 'luxury' || theme.dark_mode
+                        ? 'rounded-md bg-white/95 p-1'
+                        : ''
+                    }`}
                   />
                 )}
                 <div className="flex flex-col">

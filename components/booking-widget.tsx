@@ -130,7 +130,10 @@ export default function BookingWidget({ hotelId, hotelName, bookingUrl, variant 
   // ---------------------------------------------------------------------------
   if (variant === 'sticky-header') {
     return (
-      <div className="hidden lg:block w-full bg-white/95 backdrop-blur-md border-b border-slate-200/70 py-3 shadow-sm transition-all duration-300">
+      <div
+        className="hidden lg:block w-full bg-white/95 backdrop-blur-md border-b border-slate-200/70 py-3 shadow-sm transition-all duration-300"
+        style={{ backgroundColor: 'var(--background-color, #ffffff)' }}
+      >
         <div className="max-w-7xl mx-auto px-6">
           <form onSubmit={handleBookNow} className="flex items-center justify-between gap-4 text-xs">
             {/* Logo/Name indicator */}

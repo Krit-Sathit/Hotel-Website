@@ -56,6 +56,15 @@ export default function HotelThemeProvider({ theme, children }: HotelThemeProvid
         color: rgba(248, 250, 252, 0.72) !important;
       }
     `
+        : bgColor.trim().toLowerCase() !== '#ffffff'
+        ? `
+      .tenant-theme-root section.bg-white,
+      .tenant-theme-root section.bg-slate-50,
+      .tenant-theme-root main > div.bg-slate-50,
+      .tenant-theme-root main > div.bg-white {
+        background-color: ${bgColor} !important;
+      }
+    `
         : ''
     }
   `;

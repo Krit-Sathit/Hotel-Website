@@ -82,7 +82,11 @@ export default function proxy(request: NextRequest) {
     if (pathname === '/favicon.ico') {
       const url = request.nextUrl.clone();
       url.pathname =
-        slug === 'a-n-residence-patong' ? '/brands/annpatong-icon.png' : '/hotel-icon.svg';
+        slug === 'a-n-residence-patong'
+          ? '/brands/annpatong-icon.png'
+          : slug === 'cozy-donmueang-hotel'
+          ? '/brands/cozydmk-icon.png'
+          : '/hotel-icon.svg';
       return withSecurityHeaders(NextResponse.rewrite(url));
     }
 

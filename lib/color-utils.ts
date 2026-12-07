@@ -50,6 +50,17 @@ export const COLOR_PALETTE_PRESETS: ColorPalettePreset[] = [
     dark_mode: false,
   },
   {
+    id: 'cozy-aviation-cream',
+    nameTh: 'โคซี่ ครีมอุ่น & น้ำเงินกรมท่า',
+    nameEn: 'Cozy Warm Cream & Aviation Navy',
+    primary_color: '#1E4264',
+    secondary_color: '#15314B',
+    accent_color: '#B58952',
+    background_color: '#F5EDE2',
+    text_color: '#162F48',
+    dark_mode: false,
+  },
+  {
     id: 'navy-gold',
     nameTh: 'เนวี่ & แชมเปญโกลด์',
     nameEn: 'Classic Navy & Gold',
