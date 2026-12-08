@@ -349,7 +349,7 @@ export default function SettingsPage() {
                   พิกัด GPS (ละติจูด, ลองจิจูด) หรือลิงก์ Google Maps / Iframe
                 </label>
                 <span className="text-[10px] text-accent font-semibold">
-                  วางพิกัด เช่น 8.091165, 98.309927 ระบบแปลงหมุดให้อัตโนมัติ
+                  วางพิกัด เช่น 8.094992, 98.312314 ระบบแปลงหมุดให้อัตโนมัติ
                 </span>
               </div>
               <input
@@ -358,7 +358,7 @@ export default function SettingsPage() {
                 value={formData.google_map_url}
                 onChange={handleChange}
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-xs text-slate-200 outline-none focus:border-accent transition-colors font-mono"
-                placeholder="8.091165, 98.309927 หรือ https://maps.google.com/maps?q=..."
+                placeholder="8.094992, 98.312314 หรือ https://maps.google.com/maps?q=..."
                 required
               />
               <div className="p-3.5 rounded-lg bg-slate-950/80 border border-slate-800/80 text-[11px] text-slate-400 leading-relaxed space-y-1">
@@ -366,7 +366,7 @@ export default function SettingsPage() {
                   💡 วิธีปักหมุดให้ตรงหน้าโรงแรม 100% (ป้องกันลูกค้าหลงไปหมุดซ้ำใน Google Maps):
                 </p>
                 <p>
-                  1. เปิด Google Maps ซูมไปที่อาคารโรงแรมจริง → <strong>คลิกขวาตรงจุดทางเข้าโรงแรม</strong> → คลิกตัวเลขบรรทัดแรก (เช่น <code className="text-accent">8.091165, 98.309927</code>) เพื่อคัดลอกพิกัด
+                  1. เปิด Google Maps ซูมไปที่อาคารโรงแรมจริง → <strong>คลิกขวาตรงจุดทางเข้าโรงแรม</strong> → คลิกตัวเลขบรรทัดแรก (เช่น <code className="text-accent">8.094992, 98.312314</code>) เพื่อคัดลอกพิกัด
                 </p>
                 <p>
                   2. นำมาวางในช่องด้านบนแล้วกด <strong>Save Configuration</strong> — ปุ่มนำทางบนเว็บไซต์จะพาลูกค้าวิ่งตรงมายังพิกัด GPS นี้ทันทีโดยไม่แวะหมุดเก่าที่ผิด

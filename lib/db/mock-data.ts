@@ -350,10 +350,11 @@ const defaultHotelPhuketAirportVilla: Hotel = {
   status: 'active',
   logo_url: null,
   favicon_url: null,
-  email: 'stay@phuketairportvilla.com',
-  phone: '+66 76 328 111',
-  address: '11/2 Moo 3, Tambon Mai Khao, Thalang, Phuket 83110',
-  google_map_url: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3949.3364969248443!2d98.3065!3d8.1111!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zOMKwMDYnNDAuMCJOIDk4wrAxOCcyMy40IkU!5e0!3m2!1sen!2sth!4v1700000000000!5m2!1sen!2sth',
+  email: 'info@phuketairportvilla.com',
+  phone: '082 444 8966',
+  address: '96/67 Moo 1 Sakhu, Thalang District, 83110 Phuket, Thailand',
+  address_th: '96/67 หมู่ 1 ตำบลสาคู อำเภอถลาง จ.ภูเก็ต 83110',
+  google_map_url: 'https://maps.google.com/maps?q=8.0949923,98.3123135&z=17&output=embed',
   social_links: {
     facebook: 'https://facebook.com/phuketairportvilla',
     instagram: 'https://instagram.com/phuketairportvilla',
@@ -957,6 +958,42 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
   const isAnnPatong =
     normSlug === 'anresidencepatong' || normSlug === 'anresidencepatongphuket';
   const isCozyDmk = normSlug === 'cozydonmueanghotel' || normSlug === 'cozydmk';
+  const isPhuketAirportVilla = normSlug === 'phuketairportvilla';
+  const PHUKET_AIRPORT_VILLA_EXACT_MAP_URL =
+    'https://maps.google.com/maps?q=8.0949923,98.3123135&z=17&output=embed';
+  const isStalePavCoords = (rawUrl?: string | null): boolean => {
+    const c = extractLatLng(rawUrl);
+    if (!c) return true;
+    // Reject legacy wrong FlowStay pin (8.0911648, 98.3099266), old Mai Khao dummy (8.1111), and Sugar Marina Aviator pin (~8.101)
+    return (
+      (Math.abs(c.lat - 8.0911648) < 0.002 && Math.abs(c.lng - 98.3099266) < 0.002) ||
+      Math.abs(c.lat - 8.1111) < 0.005 ||
+      Math.abs(c.lat - 8.101) < 0.004
+    );
+  };
+  const resolveVerifiedMapUrl = (
+    primaryCandidate?: string | null,
+    secondaryCandidate?: string | null,
+    addr?: string
+  ): string => {
+    if (isPhuketAirportVilla) {
+      if (primaryCandidate && !isStalePavCoords(primaryCandidate)) {
+        return normalizeMapEmbedUrl(primaryCandidate, addr);
+      }
+      if (secondaryCandidate && !isStalePavCoords(secondaryCandidate)) {
+        return normalizeMapEmbedUrl(secondaryCandidate, addr);
+      }
+      return PHUKET_AIRPORT_VILLA_EXACT_MAP_URL;
+    }
+    const chosen =
+      (extractLatLng(primaryCandidate) ? primaryCandidate : null) ||
+      (extractLatLng(secondaryCandidate) ? secondaryCandidate : null) ||
+      primaryCandidate?.trim() ||
+      secondaryCandidate?.trim() ||
+      '';
+    return normalizeMapEmbedUrl(chosen, addr);
+  };
+
   const fallbackCustomDomain = isAnnPatong
     ? 'www.annpatong.com'
     : isCozyDmk
@@ -988,17 +1025,17 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
       logo_url: hotel.logo_url || fallbackLogoUrl,
       favicon_url: hotel.favicon_url || fallbackFaviconUrl,
       custom_domain: hotel.custom_domain || fallbackCustomDomain,
-      google_map_url: normalizeMapEmbedUrl(hotel.google_map_url, hotel.address),
+      google_map_url: resolveVerifiedMapUrl(hotel.google_map_url, undefined, hotel.address),
       theme: cozyBrandTheme ? { ...hotel.theme, ...cozyBrandTheme } : hotel.theme,
     };
   }
 
   const nextAddress = hotel.address?.trim() || override.address?.trim() || '';
-  const flowstayHasExactCoords = Boolean(extractLatLng(hotel.google_map_url));
-  const preferredMapSource = flowstayHasExactCoords
-    ? hotel.google_map_url
-    : override.google_map_url?.trim() || hotel.google_map_url;
-  const nextMapUrl = normalizeMapEmbedUrl(preferredMapSource, nextAddress);
+  const nextMapUrl = resolveVerifiedMapUrl(
+    override.google_map_url,
+    hotel.google_map_url,
+    nextAddress
+  );
 
   const mergedSocials = { ...hotel.social_links };
   if (override.social_links) {

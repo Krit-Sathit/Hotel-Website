@@ -31,7 +31,7 @@ export function extractLatLng(raw?: string | null): GeoCoords | null {
   const text = raw.trim();
   if (!text) return null;
 
-  // 1. Raw coordinate pair: "8.0911648, 98.3099266"
+  // 1. Raw coordinate pair: "8.0949923, 98.3123135"
   const rawPair = text.match(/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/);
   if (rawPair) {
     const lat = parseFloat(rawPair[1]);
