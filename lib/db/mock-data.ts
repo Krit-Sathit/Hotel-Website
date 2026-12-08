@@ -354,7 +354,7 @@ const defaultHotelPhuketAirportVilla: Hotel = {
   phone: '082 444 8966',
   address: '96/67 Moo 1 Sakhu, Thalang District, 83110 Phuket, Thailand',
   address_th: '96/67 หมู่ 1 ตำบลสาคู อำเภอถลาง จ.ภูเก็ต 83110',
-  google_map_url: 'https://maps.google.com/maps?q=8.0949923,98.3123135&z=17&output=embed',
+  google_map_url: 'https://maps.google.com/maps?q=8.09483,98.31224&z=17&output=embed',
   social_links: {
     facebook: 'https://facebook.com/phuketairportvilla',
     instagram: 'https://instagram.com/phuketairportvilla',
@@ -960,7 +960,7 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
   const isCozyDmk = normSlug === 'cozydonmueanghotel' || normSlug === 'cozydmk';
   const isPhuketAirportVilla = normSlug === 'phuketairportvilla';
   const PHUKET_AIRPORT_VILLA_EXACT_MAP_URL =
-    'https://maps.google.com/maps?q=8.0949923,98.3123135&z=17&output=embed';
+    'https://maps.google.com/maps?q=8.09483,98.31224&z=17&output=embed';
   const isStalePavCoords = (rawUrl?: string | null): boolean => {
     const c = extractLatLng(rawUrl);
     if (!c) return true;
