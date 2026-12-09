@@ -428,6 +428,10 @@ export default async function TenantLayout({ children, params }: TenantLayoutPro
           slug={hotel.slug || tenant}
           hotelName={hotel.name}
           privacyHref={privacyHref}
+          phone={hotel.phone}
+          email={hotel.email}
+          lineId={hotel.social_links?.line || (hotel as any).line_id || null}
+          whatsapp={hotel.social_links?.whatsapp || null}
         />
       </HotelThemeProvider>
     </HotelLocaleProvider>
