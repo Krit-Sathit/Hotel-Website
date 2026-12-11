@@ -1,7 +1,7 @@
 const TENANT_GOOGLE_TAG_CONTAINERS: Record<string, string> = {
-  'cozy-donmueang-hotel': 'GTM-5D25CCMC',
-  cozydonmueanghotel: 'GTM-5D25CCMC',
-  cozydmk: 'GTM-5D25CCMC',
+  'cozy-donmueang-hotel': 'GTM-KNT558RM',
+  cozydonmueanghotel: 'GTM-KNT558RM',
+  cozydmk: 'GTM-KNT558RM',
 };
 
 const VALID_GTM_ID_REGEX = /^GTM-[A-Z0-9]{4,16}$/;
@@ -14,7 +14,7 @@ export function resolveGoogleTagContainerId(params: {
   let candidate: string | null = null;
 
   if (rawHost === 'cozydmk.com' || rawHost === 'www.cozydmk.com' || rawHost.includes('cozydmk')) {
-    candidate = 'GTM-5D25CCMC';
+    candidate = 'GTM-KNT558RM';
   } else if (params.tenantSlug) {
     const cleanSlug = params.tenantSlug.trim().toLowerCase();
     const normSlug = cleanSlug.replace(/[^a-z0-9]/g, '');
