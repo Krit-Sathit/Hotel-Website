@@ -1,6 +1,5 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import Script from 'next/script';
 import { headers } from 'next/headers';
 import { Inter } from 'next/font/google';
 import { resolveGoogleTagContainerId } from '@/lib/analytics/google-tag';
@@ -40,14 +39,16 @@ export default async function RootLayout({
       <body className="font-sans antialiased bg-slate-950 text-slate-150">
         {gtmId && (
           <>
-            <Script
-              id={`google-tag-src-${gtmId}`}
+            <script
+              async
               src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`}
-              strategy="beforeInteractive"
             />
-            <Script id={`google-tag-init-${gtmId}`} strategy="beforeInteractive">
-              {`window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());`}
-            </Script>
+            <script
+              id={`google-tag-init-${gtmId}`}
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());`,
+              }}
+            />
           </>
         )}
         {children}
