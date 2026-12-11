@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Inter } from 'next/font/google';
 import { resolveGoogleTagContainerId } from '@/lib/analytics/google-tag';
+import GoogleTagTracker from '@/components/analytics/google-tag-tracker';
 import './globals.css';
 
 const inter = Inter({
@@ -49,6 +50,7 @@ export default async function RootLayout({
                 __html: `window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());`,
               }}
             />
+            <GoogleTagTracker />
           </>
         )}
         {children}

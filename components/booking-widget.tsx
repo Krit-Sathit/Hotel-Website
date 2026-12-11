@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { Calendar, Users, Home, Tag, ArrowRight } from 'lucide-react';
 import { isHostelProperty } from '@/lib/booking-engine';
 import { useHotelLocale } from '@/components/hotel-locale-provider';
+import { trackGoogleTagEvent } from '@/lib/analytics/google-tag';
 
 interface BookingWidgetProps {
   hotelId: string;
@@ -67,6 +68,13 @@ export default function BookingWidget({ hotelId, hotelName, bookingUrl, variant 
 
   const handleBookNow = (e: React.FormEvent) => {
     e.preventDefault();
+
+    trackGoogleTagEvent('book_now_click', {
+      check_in: checkIn,
+      check_out: checkOut,
+      adults: Number(adults) || 2,
+      page_path: typeof window !== 'undefined' ? window.location.pathname : '/',
+    });
 
     // Log a booking click event locally for our CMS analytics before redirecting
     try {

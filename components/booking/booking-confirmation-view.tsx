@@ -15,6 +15,7 @@ import {
   Percent,
   ArrowRight,
 } from 'lucide-react';
+import { trackGoogleTagEvent } from '@/lib/analytics/google-tag';
 
 interface BookingConfirmationViewProps {
   bookingId: string;
@@ -84,6 +85,55 @@ export default function BookingConfirmationView({ bookingId }: BookingConfirmati
       if (timer) clearInterval(timer);
     };
   }, [bookingId, paymentParam]);
+
+  const hasTrackedConversion = useRef(false);
+
+  useEffect(() => {
+    if (loading || !booking) return;
+    const paymentCancelled = paymentParam === 'cancelled';
+    const confirmed = booking.status === 'confirmed' || booking.paymentStatus === 'paid';
+    if (paymentCancelled || (verifying && !confirmed)) return;
+    if (hasTrackedConversion.current) return;
+
+    const txId = String(booking.confirmationNumber || booking.id || bookingId);
+    const storageKey = `gtm_booking_conv_${txId}`;
+    try {
+      if (typeof window !== 'undefined' && window.sessionStorage.getItem(storageKey)) {
+        hasTrackedConversion.current = true;
+        return;
+      }
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.setItem(storageKey, '1');
+      }
+    } catch {
+      // ignore storage restrictions
+    }
+
+    hasTrackedConversion.current = true;
+    const amount = Number(booking.totalAmount) || 0;
+    const curr = String(booking.currency || 'THB');
+    const roomTitle = String(booking.roomTypeNameEn || booking.roomTypeName || 'Hotel Room');
+
+    trackGoogleTagEvent('purchase', {
+      transaction_id: txId,
+      value: amount,
+      currency: curr,
+      items: [
+        {
+          item_id: String(booking.roomTypeId || roomTitle),
+          item_name: roomTitle,
+          price: amount,
+          quantity: Number(booking.rooms) || 1,
+        },
+      ],
+    });
+    trackGoogleTagEvent('booking_complete', {
+      transaction_id: txId,
+      value: amount,
+      currency: curr,
+      room_name: roomTitle,
+    });
+  }, [loading, booking, verifying, paymentParam, bookingId]);
 
   if (loading) {
     return (

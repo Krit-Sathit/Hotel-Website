@@ -29,3 +29,30 @@ export function resolveGoogleTagContainerId(params: {
   }
   return null;
 }
+
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
+/**
+ * Safely dispatches a Google Tag / GA4 / Google Ads conversion event ONLY on
+ * tenant sites where Google Tag (`window.gtag` / `window.dataLayer`) is active.
+ */
+export function trackGoogleTagEvent(
+  eventName: string,
+  params: Record<string, unknown> = {}
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', eventName, params);
+    } else if (Array.isArray(window.dataLayer)) {
+      window.dataLayer.push({ event: eventName, ...params });
+    }
+  } catch {
+    // Never allow analytics errors to disrupt guest UX
+  }
+}

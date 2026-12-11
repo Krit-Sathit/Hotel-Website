@@ -7,6 +7,7 @@ import type { HotelTheme } from '@/lib/db/mock-data';
 import { deriveSurfacePalette, mixHex, withAlpha } from '@/lib/color-utils';
 import { isHostelProperty } from '@/lib/booking-engine';
 import { useHotelLocale } from '@/components/hotel-locale-provider';
+import { trackGoogleTagEvent } from '@/lib/analytics/google-tag';
 
 export type BookingFormVariant =
   | 'horizontal'
@@ -78,6 +79,13 @@ export default function TemplateBookingForm({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isPreview) return;
+
+    trackGoogleTagEvent('book_now_click', {
+      check_in: checkIn,
+      check_out: checkOut,
+      adults: Number(adults) || 2,
+      page_path: typeof window !== 'undefined' ? window.location.pathname : '/',
+    });
 
     try {
       fetch('/api/analytics', {

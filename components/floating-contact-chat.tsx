@@ -346,6 +346,8 @@ export default function FloatingContactChat({
               item.href ? (
                 <a
                   key={idx}
+                  id={item.href.toLowerCase().includes('line.me/') ? 'floating-line-chat-link' : undefined}
+                  data-gtm-contact={item.href.toLowerCase().includes('line.me/') ? 'line' : undefined}
                   href={item.href}
                   target={
                     item.href.startsWith('tel:') || item.href.startsWith('mailto:')
@@ -386,7 +388,9 @@ export default function FloatingContactChat({
         )}
 
         <button
+          id="floating-contact-button"
           type="button"
+          data-gtm-floating-line={lineInfo && !open ? 'trigger' : undefined}
           onClick={() => setOpen((prev) => !prev)}
           className={`w-12 h-12 rounded-full text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer ${
             open
