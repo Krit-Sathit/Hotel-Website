@@ -60,6 +60,18 @@ export default function proxy(request: NextRequest) {
       url.pathname = '/hotel-icon.svg';
       return withSecurityHeaders(NextResponse.rewrite(url));
     }
+    if (pathname.startsWith('/sites/')) {
+      const seg = pathname.split('/')[2]?.trim().toLowerCase();
+      if (seg) {
+        const requestHeaders = new Headers(request.headers);
+        requestHeaders.set('x-tenant-slug', seg);
+        return withSecurityHeaders(
+          NextResponse.next({
+            request: { headers: requestHeaders },
+          })
+        );
+      }
+    }
     return withSecurityHeaders(NextResponse.next());
   }
 
@@ -97,14 +109,25 @@ export default function proxy(request: NextRequest) {
       return withSecurityHeaders(NextResponse.redirect(url, 308));
     }
 
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set('x-tenant-slug', slug);
+
     if (pathname.startsWith('/sites/')) {
-      return withSecurityHeaders(NextResponse.next());
+      return withSecurityHeaders(
+        NextResponse.next({
+          request: { headers: requestHeaders },
+        })
+      );
     }
 
     const url = request.nextUrl.clone();
     url.pathname = pathname === '/' ? `/sites/${slug}` : `/sites/${slug}${pathname}`;
 
-    return withSecurityHeaders(NextResponse.rewrite(url));
+    return withSecurityHeaders(
+      NextResponse.rewrite(url, {
+        request: { headers: requestHeaders },
+      })
+    );
   }
 
   return withSecurityHeaders(NextResponse.next());

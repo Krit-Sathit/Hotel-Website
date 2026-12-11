@@ -1,6 +1,9 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import Script from 'next/script';
+import { headers } from 'next/headers';
 import { Inter } from 'next/font/google';
+import { resolveGoogleTagContainerId } from '@/lib/analytics/google-tag';
 import './globals.css';
 
 const inter = Inter({
@@ -22,14 +25,31 @@ export const viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const headerList = await headers();
+  const rawHost = headerList.get('x-forwarded-host') || headerList.get('host') || '';
+  const tenantSlug = headerList.get('x-tenant-slug');
+  const gtmId = resolveGoogleTagContainerId({ host: rawHost, tenantSlug });
+
   return (
     <html lang="en" className={`${inter.variable}`}>
       <body className="font-sans antialiased bg-slate-950 text-slate-150">
+        {gtmId && (
+          <>
+            <Script
+              id={`google-tag-src-${gtmId}`}
+              src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`}
+              strategy="beforeInteractive"
+            />
+            <Script id={`google-tag-init-${gtmId}`} strategy="beforeInteractive">
+              {`window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());`}
+            </Script>
+          </>
+        )}
         {children}
       </body>
     </html>
