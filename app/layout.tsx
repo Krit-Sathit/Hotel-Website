@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Inter } from 'next/font/google';
-import { resolveGoogleTagContainerId } from '@/lib/analytics/google-tag';
+import { resolveGoogleTagConfig } from '@/lib/analytics/google-tag';
 import GoogleTagTracker from '@/components/analytics/google-tag-tracker';
 import './globals.css';
 
@@ -33,21 +33,18 @@ export default async function RootLayout({
   const headerList = await headers();
   const rawHost = headerList.get('x-forwarded-host') || headerList.get('host') || '';
   const tenantSlug = headerList.get('x-tenant-slug');
-  const gtmId = resolveGoogleTagContainerId({ host: rawHost, tenantSlug });
+  const googleTag = resolveGoogleTagConfig({ host: rawHost, tenantSlug });
 
   return (
     <html lang="en" className={`${inter.variable}`}>
       <body className="font-sans antialiased bg-slate-950 text-slate-150">
-        {gtmId && (
+        {googleTag && (
           <>
+            <script async src={googleTag.scriptSrc} />
             <script
-              async
-              src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`}
-            />
-            <script
-              id={`google-tag-init-${gtmId}`}
+              id={`google-tag-init-${googleTag.id}`}
               dangerouslySetInnerHTML={{
-                __html: `window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());`,
+                __html: googleTag.inlineInit,
               }}
             />
             <GoogleTagTracker />

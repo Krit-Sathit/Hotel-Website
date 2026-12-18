@@ -1,10 +1,16 @@
-const TENANT_GOOGLE_TAG_CONTAINERS: Record<string, string> = {
-  'cozy-donmueang-hotel': 'GTM-KNT558RM',
-  cozydonmueanghotel: 'GTM-KNT558RM',
-  cozydmk: 'GTM-KNT558RM',
+const TENANT_GOOGLE_TAG_IDS: Record<string, string> = {
+  'cozy-donmueang-hotel': 'AW-18628106252',
+  cozydonmueanghotel: 'AW-18628106252',
+  cozydmk: 'AW-18628106252',
 };
 
-const VALID_GTM_ID_REGEX = /^GTM-[A-Z0-9]{4,16}$/;
+const VALID_GOOGLE_TAG_ID_REGEX = /^(?:GTM|AW|G|GT)-[A-Z0-9]{4,20}$/;
+
+export interface ResolvedGoogleTagConfig {
+  id: string;
+  scriptSrc: string;
+  inlineInit: string;
+}
 
 export function resolveGoogleTagContainerId(params: {
   host?: string | null;
@@ -14,20 +20,38 @@ export function resolveGoogleTagContainerId(params: {
   let candidate: string | null = null;
 
   if (rawHost === 'cozydmk.com' || rawHost === 'www.cozydmk.com' || rawHost.includes('cozydmk')) {
-    candidate = 'GTM-KNT558RM';
+    candidate = 'AW-18628106252';
   } else if (params.tenantSlug) {
     const cleanSlug = params.tenantSlug.trim().toLowerCase();
     const normSlug = cleanSlug.replace(/[^a-z0-9]/g, '');
     candidate =
-      TENANT_GOOGLE_TAG_CONTAINERS[cleanSlug] ||
-      TENANT_GOOGLE_TAG_CONTAINERS[normSlug] ||
+      TENANT_GOOGLE_TAG_IDS[cleanSlug] ||
+      TENANT_GOOGLE_TAG_IDS[normSlug] ||
       null;
   }
 
-  if (candidate && VALID_GTM_ID_REGEX.test(candidate)) {
+  if (candidate && VALID_GOOGLE_TAG_ID_REGEX.test(candidate)) {
     return candidate;
   }
   return null;
+}
+
+export function resolveGoogleTagConfig(params: {
+  host?: string | null;
+  tenantSlug?: string | null;
+}): ResolvedGoogleTagConfig | null {
+  const id = resolveGoogleTagContainerId(params);
+  if (!id) return null;
+
+  const isGtmContainer = id.startsWith('GTM-');
+  const scriptSrc = isGtmContainer
+    ? `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(id)}`
+    : `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+  const inlineInit = isGtmContainer
+    ? `window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());`
+    : `window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());\ngtag('config', '${id}');`;
+
+  return { id, scriptSrc, inlineInit };
 }
 
 declare global {
