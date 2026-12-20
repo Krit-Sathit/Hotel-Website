@@ -30,6 +30,39 @@ export default function BookingWidget({ hotelId, hotelName, bookingUrl, variant 
   };
 
   const defaultAdults = isHostelProperty(hotelName, hotelId, bookingUrl) ? '1' : '2';
+  const identityText = `${hotelName} ${hotelId} ${bookingUrl}`;
+  const isWhiteCurve = /white\s*curve|whitecurve|791078/i.test(identityText);
+  const isVilla = isWhiteCurve || /villa|วิลล่า/i.test(identityText);
+  const maxAdultChoices = isWhiteCurve ? 26 : isVilla ? 15 : 10;
+  const adultNumbers = React.useMemo(
+    () => Array.from({ length: maxAdultChoices }, (_, i) => i + 1),
+    [maxAdultChoices]
+  );
+  const childNumbers = React.useMemo(
+    () => Array.from({ length: isVilla ? 9 : 5 }, (_, i) => i),
+    [isVilla]
+  );
+  const formatAdultOptionLabel = (n: number) => {
+    if (isWhiteCurve) {
+      if (n <= 10) {
+        return locale === 'th' ? `${n} ท่าน • 1 ยูนิต` : `${n} Guest${n > 1 ? 's' : ''} • 1 Unit`;
+      }
+      if (n <= 13) {
+        const extra = n - 10;
+        return locale === 'th'
+          ? `${n} ท่าน • 1 ยูนิต (+เสริม ${extra} เตียง)`
+          : `${n} Guests • 1 Unit (+${extra} Extra Bed${extra > 1 ? 's' : ''})`;
+      }
+      if (n <= 20) {
+        return locale === 'th' ? `${n} ท่าน • 2 ยูนิต` : `${n} Guests • 2 Units`;
+      }
+      const extra = n - 20;
+      return locale === 'th'
+        ? `${n} ท่าน • 2 ยูนิต (+เสริม ${extra} เตียง)`
+        : `${n} Guests • 2 Units (+${extra} Extra Bed${extra > 1 ? 's' : ''})`;
+    }
+    return locale === 'th' ? `ผู้ใหญ่ ${n} ท่าน` : `${n} Adult${n > 1 ? 's' : ''}`;
+  };
   const [checkIn, setCheckIn] = useState(getFormattedDate(1));
   const [checkOut, setCheckOut] = useState(getFormattedDate(2));
   const [adults, setAdults] = useState(defaultAdults);
@@ -97,6 +130,9 @@ export default function BookingWidget({ hotelId, hotelName, bookingUrl, variant 
     params.set('checkOut', checkOut);
     params.set('adults', adults);
     params.set('children', children);
+    if (isWhiteCurve && Number(adults) > 13) {
+      params.set('rooms', '2');
+    }
     if (promoCode.trim()) {
       params.set('promoCode', promoCode.trim());
     }
@@ -198,11 +234,11 @@ export default function BookingWidget({ hotelId, hotelName, bookingUrl, variant 
                 <span className="text-[9px] text-slate-400 font-medium uppercase">{ui.bookingForm.guests}</span>
                 <div className="flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
                   <select value={adults} onChange={(e) => setAdults(e.target.value)} className="bg-transparent border-none outline-none cursor-pointer">
-                    {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n} className="dark:bg-slate-900">{locale === 'th' ? `${n} ผู้ใหญ่` : `${n} Ad`}</option>)}
+                    {adultNumbers.map(n => <option key={n} value={n} className="dark:bg-slate-900">{locale === 'th' ? `${n} ผู้ใหญ่` : `${n} Ad`}</option>)}
                   </select>
                   <span className="text-slate-300">/</span>
                   <select value={children} onChange={(e) => setChildren(e.target.value)} className="bg-transparent border-none outline-none cursor-pointer">
-                    {[0, 1, 2, 3, 4].map(n => <option key={n} value={n} className="dark:bg-slate-900">{locale === 'th' ? `${n} เด็ก` : `${n} Ch`}</option>)}
+                    {childNumbers.map(n => <option key={n} value={n} className="dark:bg-slate-900">{locale === 'th' ? `${n} เด็ก` : `${n} Ch`}</option>)}
                   </select>
                 </div>
               </div>
@@ -325,7 +361,7 @@ export default function BookingWidget({ hotelId, hotelName, bookingUrl, variant 
                       onChange={(e) => setAdults(e.target.value)}
                       className="bg-transparent border-none outline-none font-semibold text-slate-850 dark:text-slate-150 text-sm cursor-pointer"
                     >
-                      {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n} className="dark:bg-slate-900">{locale === 'th' ? `ผู้ใหญ่ ${n} ท่าน` : `${n} Adult${n > 1 ? 's' : ''}`}</option>)}
+                      {adultNumbers.map(n => <option key={n} value={n} className="dark:bg-slate-900">{formatAdultOptionLabel(n)}</option>)}
                     </select>
                   </div>
                   <div className="flex flex-col text-left bg-slate-50 dark:bg-slate-950 border border-slate-200/60 dark:border-slate-800 rounded p-3">
@@ -335,7 +371,7 @@ export default function BookingWidget({ hotelId, hotelName, bookingUrl, variant 
                       onChange={(e) => setChildren(e.target.value)}
                       className="bg-transparent border-none outline-none font-semibold text-slate-850 dark:text-slate-150 text-sm cursor-pointer"
                     >
-                      {[0, 1, 2, 3, 4].map(n => <option key={n} value={n} className="dark:bg-slate-900">{locale === 'th' ? `เด็ก ${n} ท่าน` : `${n} Children`}</option>)}
+                      {childNumbers.map(n => <option key={n} value={n} className="dark:bg-slate-900">{locale === 'th' ? `เด็ก ${n} ท่าน` : `${n} Children`}</option>)}
                     </select>
                   </div>
                 </div>
@@ -436,7 +472,7 @@ export default function BookingWidget({ hotelId, hotelName, bookingUrl, variant 
                 onChange={(e) => setAdults(e.target.value)}
                 className="bg-transparent border-none outline-none font-semibold text-slate-750 dark:text-slate-200 w-full text-sm cursor-pointer"
               >
-                {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n} className="dark:bg-slate-900">{locale === 'th' ? `ผู้ใหญ่ ${n} ท่าน` : `${n} Adult${n > 1 ? 's' : ''}`}</option>)}
+                {adultNumbers.map(n => <option key={n} value={n} className="dark:bg-slate-900">{formatAdultOptionLabel(n)}</option>)}
               </select>
             </div>
           </div>
@@ -451,7 +487,7 @@ export default function BookingWidget({ hotelId, hotelName, bookingUrl, variant 
                 onChange={(e) => setChildren(e.target.value)}
                 className="bg-transparent border-none outline-none font-semibold text-slate-750 dark:text-slate-200 w-full text-sm cursor-pointer"
               >
-                {[0, 1, 2, 3, 4].map(n => <option key={n} value={n} className="dark:bg-slate-900">{locale === 'th' ? `เด็ก ${n} ท่าน` : `${n} Child${n !== 1 ? 'ren' : ''}`}</option>)}
+                {childNumbers.map(n => <option key={n} value={n} className="dark:bg-slate-900">{locale === 'th' ? `เด็ก ${n} ท่าน` : `${n} Child${n !== 1 ? 'ren' : ''}`}</option>)}
               </select>
             </div>
           </div>

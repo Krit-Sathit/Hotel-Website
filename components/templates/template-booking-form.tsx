@@ -24,6 +24,7 @@ interface TemplateBookingFormProps {
   theme: HotelTheme;
   variant?: BookingFormVariant;
   isPreview?: boolean;
+  maxRoomGuests?: number;
 }
 
 function getButtonRadius(theme: HotelTheme): string {
@@ -48,16 +49,77 @@ export default function TemplateBookingForm({
   theme,
   variant = 'horizontal',
   isPreview = false,
+  maxRoomGuests,
 }: TemplateBookingFormProps) {
   const router = useRouter();
   const { locale, ui } = useHotelLocale();
+  const identityText = `${hotelName} ${hotelId} ${bookingUrl}`;
   const isHostel = isHostelProperty(hotelName, hotelId, bookingUrl);
+  const isWhiteCurve = /white\s*curve|whitecurve|791078/i.test(identityText);
+  const isVilla = isWhiteCurve || /villa|วิลล่า/i.test(identityText) || (maxRoomGuests ?? 0) >= 6;
   const defaultAdults = isHostel ? '1' : '2';
   const [checkIn, setCheckIn] = useState(getFormattedDate(1));
   const [checkOut, setCheckOut] = useState(getFormattedDate(2));
   const [adults, setAdults] = useState(defaultAdults);
   const [children] = useState('0');
   const [promoCode, setPromoCode] = useState('');
+
+  const guestOptions = React.useMemo(() => {
+    const isTh = locale === 'th';
+    if (isWhiteCurve) {
+      // 1 Unit = up to 10 guests + 1–3 Extra Beds (up to 13 guests/unit); 14–26 guests = 2 Units
+      const list: Array<{ value: string; label: string; shortLabel: string }> = [];
+      for (let n = 1; n <= 26; n++) {
+        let label = '';
+        if (n <= 10) {
+          label = isTh
+            ? `${n} ท่าน • 1 ยูนิต`
+            : `${n} ${n === 1 ? 'Guest' : 'Guests'} • 1 Unit`;
+        } else if (n <= 13) {
+          const extra = n - 10;
+          label = isTh
+            ? `${n} ท่าน • 1 ยูนิต (+เสริม ${extra} เตียง)`
+            : `${n} Guests • 1 Unit (+${extra} Extra ${extra === 1 ? 'Bed' : 'Beds'})`;
+        } else if (n <= 20) {
+          label = isTh ? `${n} ท่าน • 2 ยูนิต` : `${n} Guests • 2 Units`;
+        } else {
+          const extra = n - 20;
+          label = isTh
+            ? `${n} ท่าน • 2 ยูนิต (+เสริม ${extra} เตียง)`
+            : `${n} Guests • 2 Units (+${extra} Extra ${extra === 1 ? 'Bed' : 'Beds'})`;
+        }
+        list.push({ value: String(n), label, shortLabel: String(n) });
+      }
+      return list;
+    }
+
+    if (isVilla) {
+      const baseCap = Math.max(6, maxRoomGuests || 10);
+      const maxWithExtra = baseCap + 3;
+      return Array.from({ length: maxWithExtra }, (_, idx) => {
+        const n = idx + 1;
+        const extra = n - baseCap;
+        const label =
+          extra <= 0
+            ? isTh
+              ? `${n} ท่าน • 1 ยูนิต`
+              : `${n} ${n === 1 ? 'Guest' : 'Guests'} • 1 Unit`
+            : isTh
+              ? `${n} ท่าน • 1 ยูนิต (+เสริม ${extra} เตียง)`
+              : `${n} Guests • 1 Unit (+${extra} Extra ${extra === 1 ? 'Bed' : 'Beds'})`;
+        return { value: String(n), label, shortLabel: String(n) };
+      });
+    }
+
+    const stdMax = Math.max(8, maxRoomGuests || 6);
+    return Array.from({ length: stdMax }, (_, idx) => {
+      const n = idx + 1;
+      const label = isTh
+        ? `ผู้ใหญ่ ${n} ท่าน`
+        : `${n} ${n === 1 ? 'Adult' : 'Adults'}`;
+      return { value: String(n), label, shortLabel: String(n) };
+    });
+  }, [locale, isWhiteCurve, isVilla, maxRoomGuests]);
 
   useEffect(() => {
     setAdults(defaultAdults);
@@ -106,6 +168,9 @@ export default function TemplateBookingForm({
     params.set('checkOut', checkOut);
     params.set('adults', adults);
     params.set('children', children);
+    if (isWhiteCurve && Number(adults) > 13) {
+      params.set('rooms', '2');
+    }
     if (promoCode.trim()) params.set('promoCode', promoCode.trim());
 
     let basePath = '/book';
@@ -218,10 +283,11 @@ export default function TemplateBookingForm({
                 borderColor: palette.cardBorder,
               }}
             >
-              <option value="1">{ui.bookingForm.adult1}</option>
-              <option value="2">{ui.bookingForm.adults2}</option>
-              <option value="3">{ui.bookingForm.adults3}</option>
-              <option value="4">{ui.bookingForm.adults4}</option>
+              {guestOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </label>
           <label className="block space-y-1 min-w-0">
@@ -335,10 +401,11 @@ export default function TemplateBookingForm({
                 borderColor: withAlpha(barText, 0.25),
               }}
             >
-              <option value="1">{locale === 'th' ? ui.bookingForm.adult1 : isHostel ? '1 Adult' : '1 Guest • 1 Suite'}</option>
-              <option value="2">{locale === 'th' ? ui.bookingForm.adults2 : isHostel ? '2 Adults' : '2 Guests • 1 Suite'}</option>
-              <option value="3">{locale === 'th' ? ui.bookingForm.adults3 : isHostel ? '3 Adults' : '3 Guests • 1 Suite'}</option>
-              <option value="4">{locale === 'th' ? ui.bookingForm.adults4 : isHostel ? '4 Adults' : '4 Guests • 2 Suites'}</option>
+              {guestOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </label>
         </div>
@@ -424,10 +491,11 @@ export default function TemplateBookingForm({
                 borderColor: palette.cardBorder,
               }}
             >
-              <option value="1">{ui.bookingForm.adult1}</option>
-              <option value="2">{ui.bookingForm.adults2}</option>
-              <option value="3">{ui.bookingForm.adults3}</option>
-              <option value="4">{ui.bookingForm.adults4}</option>
+              {guestOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </label>
         </div>
@@ -533,10 +601,11 @@ export default function TemplateBookingForm({
                 backgroundColor: inputSurfaceBg,
               }}
             >
-              <option value="1">{locale === 'th' ? ui.bookingForm.adult1 : isHostel ? '1 Adult' : '1 Adult • 1 Room'}</option>
-              <option value="2">{locale === 'th' ? ui.bookingForm.adults2 : isHostel ? '2 Adults' : '2 Adults • 1 Room'}</option>
-              <option value="3">{locale === 'th' ? ui.bookingForm.adults3 : isHostel ? '3 Adults' : '3 Adults • 1 Room'}</option>
-              <option value="4">{locale === 'th' ? ui.bookingForm.adults4 : isHostel ? '4 Adults' : '4 Adults • 2 Rooms'}</option>
+              {guestOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </label>
         </div>
@@ -642,10 +711,11 @@ export default function TemplateBookingForm({
                   aria-label={ui.bookingForm.guests}
                   className="bg-transparent font-bold outline-none cursor-pointer text-neutral-900"
                 >
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="3">3</option>
-                  <option value="4">4</option>
+                  {guestOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.shortLabel}
+                    </option>
+                  ))}
                 </select>
               </label>
               <span className="inline-flex items-center gap-1 bg-neutral-100 px-2.5 py-1 rounded text-xs font-semibold text-neutral-600">
@@ -753,10 +823,11 @@ export default function TemplateBookingForm({
               className="w-full min-w-0 text-xs font-bold outline-none"
               style={{ color: palette.text, backgroundColor: horizontalInputBg }}
             >
-              <option value="1">{ui.bookingForm.adult1}</option>
-              <option value="2">{ui.bookingForm.adults2}</option>
-              <option value="3">{ui.bookingForm.adults3}</option>
-              <option value="4">{ui.bookingForm.adults4}</option>
+              {guestOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </label>
           <label

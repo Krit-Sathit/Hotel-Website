@@ -215,11 +215,42 @@ export default function HotelBookingEngine({
   const [guestEmail, setGuestEmail] = useState('');
   const [guestPhone, setGuestPhone] = useState('');
   const [specialRequests, setSpecialRequests] = useState('');
+  const [extraBedsRequested, setExtraBedsRequested] = useState<number>(() =>
+    Math.min(3, Math.max(0, initialAdults + initialChildren - 10))
+  );
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'promptpay'>('card');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { locale } = useHotelLocale();
   const isTh = locale === 'th';
+
+  const isWhiteCurveVilla = useMemo(
+    () =>
+      /white\s*curve|whitecurve/i.test(
+        `${hotelName} ${tenantSlug} ${hotelData?.slug || ''} ${hotelData?.name || ''}`
+      ),
+    [hotelName, tenantSlug, hotelData]
+  );
+
+  const maxAllowedAdults = useMemo(() => {
+    if (isWhiteCurveVilla) return 26;
+    const isVilla = /villa|วิลล่า/i.test(`${hotelName} ${tenantSlug} ${hotelData?.name || ''}`);
+    const highestRoomCap = roomTypes.reduce(
+      (mx, r) => Math.max(mx, Number(r.maxOccupancy || 0)),
+      0
+    );
+    if (isVilla || highestRoomCap >= 8) {
+      return Math.max((highestRoomCap || 10) + 6, 20);
+    }
+    return Math.max((highestRoomCap || 4) * 3, 12);
+  }, [isWhiteCurveVilla, hotelName, tenantSlug, hotelData, roomTypes]);
+
+  useEffect(() => {
+    if (!isWhiteCurveVilla) return;
+    const units = Math.max(1, roomsCount);
+    const autoExtra = Math.min(3 * units, Math.max(0, adults + children - 10 * units));
+    setExtraBedsRequested(autoExtra);
+  }, [isWhiteCurveVilla, adults, children, roomsCount]);
 
   const nights = useMemo(() => {
     const d1 = new Date(checkIn);
@@ -477,6 +508,14 @@ export default function HotelBookingEngine({
         ? `/sites/${pathname.split('/')[2]}`
         : '';
 
+      const extraBedNote =
+        isWhiteCurveVilla && extraBedsRequested > 0
+          ? `[Extra Bed Requested: ${extraBedsRequested} bed(s) / ขอเสริมเตียง ${extraBedsRequested} เตียง]`
+          : '';
+      const combinedSpecialRequests = [extraBedNote, specialRequests.trim()]
+        .filter(Boolean)
+        .join(' — ');
+
       const res = await fetch('/api/booking/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -495,7 +534,7 @@ export default function HotelBookingEngine({
           guestLastName: guestLastName.trim(),
           guestEmail: guestEmail.trim(),
           guestPhone: guestPhone.trim() || undefined,
-          specialRequests: specialRequests.trim() || undefined,
+          specialRequests: combinedSpecialRequests || undefined,
           roomTotal: String(roomOriginalTotal),
           addOnsTotal: String(addOnsTotal),
           discountAmount: String(totalDiscount),
@@ -635,10 +674,10 @@ export default function HotelBookingEngine({
                       >
                         -
                       </button>
-                      <span className="w-5 text-center text-xs font-semibold">{adults}</span>
+                      <span className="min-w-6 text-center text-xs font-semibold">{adults}</span>
                       <button
                         type="button"
-                        onClick={() => setAdults(Math.min(10, adults + 1))}
+                        onClick={() => setAdults(Math.min(maxAllowedAdults, adults + 1))}
                         className="h-7 w-7 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50"
                       >
                         +
@@ -655,10 +694,10 @@ export default function HotelBookingEngine({
                       >
                         -
                       </button>
-                      <span className="w-5 text-center text-xs font-semibold">{children}</span>
+                      <span className="min-w-6 text-center text-xs font-semibold">{children}</span>
                       <button
                         type="button"
-                        onClick={() => setChildren(Math.min(6, children + 1))}
+                        onClick={() => setChildren(Math.min(10, children + 1))}
                         className="h-7 w-7 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50"
                       >
                         +
@@ -789,7 +828,14 @@ export default function HotelBookingEngine({
                                   )}
                                   {room.maxOccupancy && (
                                     <span className="flex items-center gap-1">
-                                      <Users className="h-3.5 w-3.5" /> {isTh ? `สูงสุด ${room.maxOccupancy} ท่าน` : `${room.maxOccupancy} guests`}
+                                      <Users className="h-3.5 w-3.5" />{' '}
+                                      {isWhiteCurveVilla
+                                        ? isTh
+                                          ? `1 ยูนิต พักได้ 10 ท่าน (+เสริม Extra Bed ได้ 2–3 เตียง)`
+                                          : `10 guests / unit (+2–3 Extra Beds available)`
+                                        : isTh
+                                          ? `สูงสุด ${room.maxOccupancy} ท่าน`
+                                          : `${room.maxOccupancy} guests`}
                                     </span>
                                   )}
                                   {room.sizeSqm && Number(room.sizeSqm) > 0 && (
@@ -1167,6 +1213,46 @@ export default function HotelBookingEngine({
                       />
                     </div>
                   </div>
+
+                  {isWhiteCurveVilla && (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="text-xs font-semibold text-slate-800">
+                          {isTh
+                            ? 'เตียงเสริม (Extra Bed) — สูงสุด 3 เตียงต่อยูนิต'
+                            : 'Extra Beds — Up to 3 Extra Beds per Unit'}
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          {isTh
+                            ? '1 ยูนิตเข้าพักมาตรฐานได้ 10 ท่าน และสามารถเสริม Extra Bed ได้ 2–3 เตียง (รวมสูงสุด 13 ท่าน/ยูนิต)'
+                            : '1 Unit includes standard occupancy for 10 guests, plus up to 2–3 optional Extra Beds (up to 13 guests/unit).'}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setExtraBedsRequested((v) => Math.max(0, v - 1))}
+                          className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <span className="min-w-16 text-center text-xs font-bold text-slate-900">
+                          {isTh ? `${extraBedsRequested} เตียง` : `${extraBedsRequested} ${extraBedsRequested === 1 ? 'Bed' : 'Beds'}`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExtraBedsRequested((v) =>
+                              Math.min(3 * Math.max(1, totalSelectedRooms), v + 1)
+                            )
+                          }
+                          className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1.5">
