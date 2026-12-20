@@ -719,28 +719,24 @@ export async function saveSupabaseHeroSlides(
 
   if (slides.length === 0) return;
 
-  // 2. Whitelist exact public.hero_slides schema columns and preserve sequential sort_order
-  const cleanedSlides = slides.map((s, idx) => {
-    const row: Record<string, any> = {
-      hotel_id: targetUuid,
-      image_url: s.image_url,
-      video_url: s.video_url || null,
-      headline: s.headline ?? '',
-      subheadline: s.subheadline ?? '',
-      button_text: s.button_text ?? 'Book Now',
-      button_link: s.button_link ?? '#booking',
-      overlay_color: s.overlay_color || '#000000',
-      overlay_opacity:
-        typeof s.overlay_opacity === 'number' && !Number.isNaN(s.overlay_opacity)
-          ? Math.min(1, Math.max(0, s.overlay_opacity))
-          : 0.4,
-      sort_order: idx,
-    };
-    if (s.id && isUuid(s.id)) {
-      row.id = s.id;
-    }
-    return row;
-  });
+  // 2. Whitelist exact public.hero_slides schema columns and preserve sequential sort_order.
+  // PostgREST bulk insert requires EVERY object in the array to have the exact same keys (avoid PGRST102).
+  const cleanedSlides = slides.map((s, idx) => ({
+    id: s.id && isUuid(s.id) ? s.id : globalThis.crypto.randomUUID(),
+    hotel_id: targetUuid,
+    image_url: s.image_url,
+    video_url: s.video_url || null,
+    headline: s.headline ?? '',
+    subheadline: s.subheadline ?? '',
+    button_text: s.button_text ?? 'Book Now',
+    button_link: s.button_link ?? '#booking',
+    overlay_color: s.overlay_color || '#000000',
+    overlay_opacity:
+      typeof s.overlay_opacity === 'number' && !Number.isNaN(s.overlay_opacity)
+        ? Math.min(1, Math.max(0, s.overlay_opacity))
+        : 0.4,
+    sort_order: idx,
+  }));
 
   // 3. Bulk insert slides
   await supabaseFetch('/hero_slides', {
