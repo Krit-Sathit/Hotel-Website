@@ -784,6 +784,8 @@ const FLOWSTAY_LEGACY_ALIASES: Record<string, string> = {
   'www.cozydmk.com': 'cozy-donmueang-hotel',
   'rawandahotel.com': 'rawanda-resort',
   'www.rawandahotel.com': 'rawanda-resort',
+  'whitecurvevilla.com': 'white-curve-villa',
+  'www.whitecurvevilla.com': 'white-curve-villa',
 };
 
 const NON_FLOWSTAY_KEYS = new Set([
@@ -961,6 +963,7 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
     normSlug === 'anresidencepatong' || normSlug === 'anresidencepatongphuket';
   const isCozyDmk = normSlug === 'cozydonmueanghotel' || normSlug === 'cozydmk';
   const isRawanda = normSlug === 'rawandaresort' || normSlug === 'rawandahotel';
+  const isWhiteCurve = normSlug === 'whitecurvevilla';
   const isPhuketAirportVilla = normSlug === 'phuketairportvilla';
   const sanitizeCustomDomain = (raw?: string | null): string | null => {
     const clean = String(raw || '')
@@ -1010,6 +1013,8 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
     ? 'www.cozydmk.com'
     : isRawanda
     ? 'www.rawandahotel.com'
+    : isWhiteCurve
+    ? 'www.whitecurvevilla.com'
     : sanitizeCustomDomain(hotel.custom_domain);
   const fallbackLogoUrl = isAnnPatong
     ? '/brands/annpatong-logo.png'

@@ -15,6 +15,8 @@ const DOMAIN_TO_SLUG: Record<string, string> = {
   'www.cozydmk.com': 'cozy-donmueang-hotel',
   'rawandahotel.com': 'rawanda-resort',
   'www.rawandahotel.com': 'rawanda-resort',
+  'whitecurvevilla.com': 'white-curve-villa',
+  'www.whitecurvevilla.com': 'white-curve-villa',
 };
 
 const LEGACY_PATHS: Record<string, string> = {
@@ -90,6 +92,8 @@ export default function proxy(request: NextRequest) {
       ? 'cozy-donmueang-hotel'
       : host.includes('rawandahotel') || host.includes('rawanda')
       ? 'rawanda-resort'
+      : host.includes('whitecurve')
+      ? 'white-curve-villa'
       : host.includes('thepar')
       ? 'the-par-phuket'
       : null);

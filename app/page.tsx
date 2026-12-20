@@ -27,6 +27,8 @@ export default async function PlatformLandingPage() {
     'www.cozydmk.com': 'cozy-donmueang-hotel',
     'rawandahotel.com': 'rawanda-resort',
     'www.rawandahotel.com': 'rawanda-resort',
+    'whitecurvevilla.com': 'white-curve-villa',
+    'www.whitecurvevilla.com': 'white-curve-villa',
   };
 
   const matchedSlug = DOMAIN_TO_SLUG[host] || DOMAIN_TO_SLUG[normalizedHost];
@@ -56,6 +58,9 @@ export default async function PlatformLandingPage() {
     }
     if (host.includes('rawandahotel') || host.includes('rawanda')) {
       redirect('/sites/rawanda-resort');
+    }
+    if (host.includes('whitecurve')) {
+      redirect('/sites/white-curve-villa');
     }
     if (host.includes('thepar') || host.includes('the-par')) {
       redirect('/sites/the-par-phuket');

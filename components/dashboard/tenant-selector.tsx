@@ -65,6 +65,7 @@ function resolveKnownCustomDomain(slug?: string, explicitDomain?: string | null)
   if (s === 'anresidencepatong' || s === 'anresidencepatongphuket') return 'www.annpatong.com';
   if (s === 'cozydonmueanghotel' || s === 'cozydmk') return 'www.cozydmk.com';
   if (s === 'rawandaresort' || s === 'rawandahotel') return 'www.rawandahotel.com';
+  if (s === 'whitecurvevilla') return 'www.whitecurvevilla.com';
   if (s === 'theparphuket') return 'www.theparphuket.com';
   if (s === 'phuketairportvilla') return 'phuketairportvilla.com';
   return null;
