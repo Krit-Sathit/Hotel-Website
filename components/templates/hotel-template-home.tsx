@@ -59,6 +59,7 @@ import {
   type HighlightIconKey,
 } from '@/lib/hotel-seo-highlights';
 import { deriveSurfacePalette, isDarkColor, withAlpha } from '@/lib/color-utils';
+import { resolveHeroSlideEffect } from '@/lib/hero-animations';
 import { SwipeablePhotoSlider, SwipeableLightbox } from '@/components/ui/swipeable-photo-slider';
 import TemplateBookingForm from './template-booking-form';
 import PromotionsSection from '@/components/sections/promotions-section';
@@ -143,6 +144,8 @@ export default function HotelTemplateHome({
 
   const btnRadius = getButtonRadius(activeTheme);
   const fontStack = `'${activeTheme.font_family || 'Inter'}', sans-serif`;
+  const heroSlideEffect = resolveHeroSlideEffect(activeTheme.animation_style);
+  const heroAutoPlayMs = activeTheme.animation_style === 'none' ? 0 : 4800;
 
   // Collect rich visual pool from slides + gallery + rooms
   const heroPhotos = useMemo(() => {
@@ -1481,6 +1484,8 @@ export default function HotelTemplateHome({
               <div className="@5xl:col-span-6 @5xl:order-2 relative h-[260px] @3xl:h-[380px] @5xl:h-auto overflow-hidden bg-slate-200">
                 <SwipeablePhotoSlider
                   photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                   alt={hotel.name}
                   className="w-full h-full"
                   controlledIndex={slideIdx}
@@ -1535,6 +1540,8 @@ export default function HotelTemplateHome({
               <div className="relative h-[260px] @3xl:h-[520px] rounded-[22px] @3xl:rounded-[28px] overflow-hidden shadow-xl bg-slate-200">
                 <SwipeablePhotoSlider
                   photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                   alt={hotel.name}
                   className="w-full h-full"
                   controlledIndex={slideIdx}
@@ -1580,6 +1587,8 @@ export default function HotelTemplateHome({
                 >
                   <SwipeablePhotoSlider
                     photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                     alt={hotel.name}
                     className="w-full h-full"
                     controlledIndex={slideIdx}
@@ -1660,6 +1669,8 @@ export default function HotelTemplateHome({
               <div className="col-span-2 @3xl:row-span-2 h-56 @3xl:h-full relative overflow-hidden bg-slate-200">
                 <SwipeablePhotoSlider
                   photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                   alt={hotel.name}
                   className="w-full h-full"
                   arrowsMode="desktop-hover"
@@ -1705,6 +1716,8 @@ export default function HotelTemplateHome({
               <div className="flex-1 h-[260px] @3xl:h-[500px] overflow-hidden bg-slate-200">
                 <SwipeablePhotoSlider
                   photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                   alt={hotel.name}
                   className="w-full h-full"
                   controlledIndex={slideIdx}
@@ -1734,6 +1747,8 @@ export default function HotelTemplateHome({
             <div className="relative h-[280px] @3xl:h-[520px] w-full overflow-hidden rounded-b-[32px] @3xl:rounded-b-[80px] shadow-lg bg-slate-200">
               <SwipeablePhotoSlider
                 photos={heroPhotos}
+                transitionEffect={heroSlideEffect}
+                autoPlayMs={heroAutoPlayMs}
                 alt={hotel.name}
                 className="w-full h-full"
                 controlledIndex={slideIdx}
@@ -1766,6 +1781,8 @@ export default function HotelTemplateHome({
               <div className="@5xl:col-span-8 h-[250px] @3xl:h-[340px] @5xl:h-full overflow-hidden bg-slate-200">
                 <SwipeablePhotoSlider
                   photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                   alt={hotel.name}
                   className="w-full h-full"
                   arrowsMode="desktop-hover"
@@ -1818,6 +1835,8 @@ export default function HotelTemplateHome({
               <div className="order-1 @5xl:order-2 @5xl:col-span-6 h-[260px] @3xl:h-[420px] @5xl:h-[480px] overflow-hidden bg-slate-200">
                 <SwipeablePhotoSlider
                   photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                   alt={hotel.name}
                   className="w-full h-full"
                   arrowsMode="desktop-hover"
@@ -1902,6 +1921,8 @@ export default function HotelTemplateHome({
               <div className="h-[260px] w-full overflow-hidden bg-slate-200">
                 <SwipeablePhotoSlider
                   photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                   alt={hotel.name}
                   className="w-full h-full"
                   controlledIndex={slideIdx}
@@ -1930,6 +1951,8 @@ export default function HotelTemplateHome({
               <div className="absolute inset-0">
                 <SwipeablePhotoSlider
                   photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                   alt={hotel.name}
                   className="w-full h-full"
                   controlledIndex={slideIdx}
@@ -1977,6 +2000,8 @@ export default function HotelTemplateHome({
                   {i === 0 ? (
                     <SwipeablePhotoSlider
                       photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                       alt={hotel.name}
                       className="w-full h-full"
                       arrowsMode="none"
@@ -2016,6 +2041,8 @@ export default function HotelTemplateHome({
             >
               <SwipeablePhotoSlider
                 photos={heroPhotos}
+                transitionEffect={heroSlideEffect}
+                autoPlayMs={heroAutoPlayMs}
                 alt={hotel.name}
                 className="w-full h-full"
                 controlledIndex={slideIdx}
@@ -2079,6 +2106,8 @@ export default function HotelTemplateHome({
             <div className="h-[240px] @3xl:h-[500px] rounded-2xl @3xl:rounded-3xl overflow-hidden shadow-xl bg-slate-200">
               <SwipeablePhotoSlider
                 photos={heroPhotos}
+                transitionEffect={heroSlideEffect}
+                autoPlayMs={heroAutoPlayMs}
                 alt={hotel.name}
                 className="w-full h-full"
                 controlledIndex={slideIdx}
@@ -2101,6 +2130,8 @@ export default function HotelTemplateHome({
                 <div className="@3xl:col-span-6 h-full overflow-hidden bg-slate-200">
                   <SwipeablePhotoSlider
                     photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                     alt={hotel.name}
                     className="w-full h-full"
                     arrowsMode="desktop-hover"
@@ -2158,6 +2189,8 @@ export default function HotelTemplateHome({
                     {i === 0 ? (
                       <SwipeablePhotoSlider
                         photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                         alt={hotel.name}
                         className="w-full h-full"
                         arrowsMode="desktop-hover"
@@ -2202,6 +2235,8 @@ export default function HotelTemplateHome({
                 <div className="@5xl:col-span-8 h-[240px] @3xl:h-[420px] rounded-[18px] @3xl:rounded-[22px] overflow-hidden bg-slate-200">
                   <SwipeablePhotoSlider
                     photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                     alt={hotel.name}
                     className="w-full h-full"
                     controlledIndex={slideIdx}
@@ -2298,6 +2333,8 @@ export default function HotelTemplateHome({
               <div className="absolute inset-0">
                 <SwipeablePhotoSlider
                   photos={heroPhotos}
+                  transitionEffect={heroSlideEffect}
+                  autoPlayMs={heroAutoPlayMs}
                   alt={hotel.name}
                   className="w-full h-full"
                   controlledIndex={slideIdx}
@@ -2513,6 +2550,8 @@ export default function HotelTemplateHome({
           <section className="relative w-full h-[430px] @3xl:h-[640px] @5xl:h-[720px] overflow-hidden bg-stone-900">
             <SwipeablePhotoSlider
               photos={heroPhotos}
+              transitionEffect={heroSlideEffect}
+              autoPlayMs={heroAutoPlayMs}
               alt={hotel.name}
               className="w-full h-full"
               controlledIndex={slideIdx}
@@ -2599,6 +2638,8 @@ export default function HotelTemplateHome({
           <section className="relative w-full h-[420px] @3xl:h-[620px] @5xl:h-[700px] overflow-hidden bg-slate-900">
             <SwipeablePhotoSlider
               photos={heroPhotos}
+              transitionEffect={heroSlideEffect}
+              autoPlayMs={heroAutoPlayMs}
               alt={hotel.name}
               className="w-full h-full"
               controlledIndex={slideIdx}
@@ -2679,6 +2720,8 @@ export default function HotelTemplateHome({
             <div className="relative w-full h-[270px] @3xl:h-[520px] @5xl:h-[600px] overflow-hidden bg-slate-900">
               <SwipeablePhotoSlider
                 photos={heroPhotos}
+                transitionEffect={heroSlideEffect}
+                autoPlayMs={heroAutoPlayMs}
                 alt={hotel.name}
                 className="w-full h-full"
                 controlledIndex={slideIdx}

@@ -17,7 +17,9 @@ import {
   ExternalLink,
   Lock,
   Unlock,
+  Sparkles,
 } from 'lucide-react';
+import { HERO_SLIDE_EFFECTS, resolveHeroSlideEffect } from '@/lib/hero-animations';
 import { saveThemeSettingsAction } from '@/lib/db/actions';
 import {
   peekAdminBundle,
@@ -888,9 +890,13 @@ export default function ThemePage() {
         background_color: prev.background_color,
         text_color: prev.text_color,
         dark_mode: isDarkColor(prev.background_color),
+        animation_style: resolveHeroSlideEffect(prev.animation_style),
       }));
     } else {
-      setTheme({ ...tpl.theme });
+      setTheme((prev) => ({
+        ...tpl.theme,
+        animation_style: resolveHeroSlideEffect(prev.animation_style),
+      }));
     }
     setNotification(null);
   };
@@ -984,6 +990,7 @@ export default function ThemePage() {
       tc: strip(theme.text_color),
       ff: theme.font_family || 'Inter',
       bs: theme.button_style || 'rounded',
+      as: resolveHeroSlideEffect(theme.animation_style),
     });
     return `/sites/${hotel.slug}?${qs.toString()}`;
   }, [hotel?.slug, selectedTemplate.id, theme]);
@@ -1257,6 +1264,73 @@ export default function ThemePage() {
               <option value="pill">แคปซูล (Pill)</option>
               <option value="square">เหลี่ยมคม (Square)</option>
             </select>
+          </div>
+        </div>
+
+        {/* Hero Banner Slide Effects — 10 Selectable Luxury Styles */}
+        <div className="pt-3 border-t border-slate-100 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-amber-500" />
+              <span className="text-xs font-bold text-slate-800">
+                ลูกเล่นสไลด์แบนเนอร์ (เลือกได้ 10 แบบ — เล่นอัตโนมัติพร้อมพรีวิวสดทันที)
+              </span>
+            </div>
+            <span className="text-[11px] font-semibold text-slate-500">
+              กำลังเลือก:{' '}
+              <strong className="text-slate-900">
+                {
+                  (
+                    HERO_SLIDE_EFFECTS.find(
+                      (e) => e.id === resolveHeroSlideEffect(theme.animation_style)
+                    ) || HERO_SLIDE_EFFECTS[0]
+                  ).nameTh
+                }
+              </strong>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            {HERO_SLIDE_EFFECTS.map((fx) => {
+              const isSelected = resolveHeroSlideEffect(theme.animation_style) === fx.id;
+              return (
+                <button
+                  key={fx.id}
+                  type="button"
+                  onClick={() =>
+                    setTheme((prev) => ({
+                      ...prev,
+                      template_id: selectedTemplate.id,
+                      animation_style: fx.id,
+                    }))
+                  }
+                  className={`text-left px-3 py-2 rounded-xl border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
+                      : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                        isSelected ? 'bg-white/20 text-white' : 'bg-white text-slate-600 border border-slate-200'
+                      }`}
+                    >
+                      {fx.number}
+                    </span>
+                    <span className={`text-[9px] truncate ${isSelected ? 'text-white/75' : 'text-slate-400'}`}>
+                      {fx.nameEn}
+                    </span>
+                  </div>
+                  <div className={`text-[11px] font-bold mt-1 truncate ${isSelected ? 'text-white' : 'text-slate-900'}`}>
+                    {fx.nameTh}
+                  </div>
+                  <div className={`text-[9px] leading-snug mt-0.5 line-clamp-1 ${isSelected ? 'text-white/75' : 'text-slate-500'}`}>
+                    {fx.descTh}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

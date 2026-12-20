@@ -54,7 +54,19 @@ export interface HotelTheme {
   dark_mode: boolean;
   header_layout: 'centered' | 'minimal' | 'luxury';
   footer_layout: 'simple' | 'luxury' | 'columns';
-  animation_style: 'fade' | 'slide' | 'none';
+  animation_style:
+    | 'fade'
+    | 'slide'
+    | 'none'
+    | 'ken-burns'
+    | 'crossfade'
+    | 'parallax-curtain'
+    | 'zoom-out-fade'
+    | 'blur-dissolve'
+    | 'split-curtain'
+    | 'iris-reveal'
+    | 'cube-3d'
+    | 'vertical-glide';
 }
 
 export interface Hotel {

@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import type { HeroSlideEffectId } from '@/lib/hero-animations';
 
 export interface SwipeablePhotoSliderProps {
   photos: string[];
@@ -17,6 +18,8 @@ export interface SwipeablePhotoSliderProps {
   dotsBottomClass?: string;
   showCounter?: boolean;
   counterPositionClass?: string;
+  transitionEffect?: HeroSlideEffectId;
+  autoPlayMs?: number;
   children?: React.ReactNode;
 }
 
@@ -40,6 +43,8 @@ export function SwipeablePhotoSlider({
   dotsBottomClass = 'bottom-3',
   showCounter = false,
   counterPositionClass = 'bottom-3 right-3',
+  transitionEffect = 'slide',
+  autoPlayMs = 0,
   children,
 }: SwipeablePhotoSliderProps) {
   const validPhotos = photos.filter(Boolean);
@@ -50,6 +55,24 @@ export function SwipeablePhotoSlider({
     count > 0
       ? ((controlledIndex !== undefined ? controlledIndex : internalIdx) % count + count) % count
       : 0;
+
+  const [prevIdx, setPrevIdx] = useState<number | null>(null);
+  const [navDir, setNavDir] = useState<1 | -1>(1);
+  const [animSeq, setAnimSeq] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+  const lastIdxRef = useRef(activeIdx);
+
+  useEffect(() => {
+    if (activeIdx !== lastIdxRef.current && count > 1) {
+      const oldIdx = lastIdxRef.current;
+      const forwardDist = (activeIdx - oldIdx + count) % count;
+      const backwardDist = (oldIdx - activeIdx + count) % count;
+      setNavDir(forwardDist <= backwardDist ? 1 : -1);
+      setPrevIdx(oldIdx);
+      setAnimSeq((s) => s + 1);
+      lastIdxRef.current = activeIdx;
+    }
+  }, [activeIdx, count]);
 
   const setIndex = useCallback(
     (next: number) => {
@@ -65,6 +88,17 @@ export function SwipeablePhotoSlider({
 
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+
+  // Smooth auto-play timer (pauses automatically on hover or active drag)
+  useEffect(() => {
+    if (!autoPlayMs || autoPlayMs < 1500 || count <= 1 || isHovered || isDragging) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setIndex(activeIdx + 1);
+    }, autoPlayMs);
+    return () => clearInterval(timer);
+  }, [autoPlayMs, count, isHovered, isDragging, activeIdx, setIndex]);
 
   const gestureRef = useRef<{
     active: boolean;
@@ -217,6 +251,39 @@ export function SwipeablePhotoSlider({
     dotEnd = dotStart + maxDots;
   }
 
+  const useStackedEffect = transitionEffect !== 'slide' && count > 1;
+
+  const getIncomingAnimClass = (): string => {
+    switch (transitionEffect) {
+      case 'ken-burns':
+        return 'hero-fx-ken-burns-in';
+      case 'crossfade':
+        return 'hero-fx-crossfade-in';
+      case 'parallax-curtain':
+        return navDir >= 0 ? 'hero-fx-parallax-curtain-next' : 'hero-fx-parallax-curtain-prev';
+      case 'zoom-out-fade':
+        return 'hero-fx-zoom-out-fade-in';
+      case 'blur-dissolve':
+        return 'hero-fx-blur-dissolve-in';
+      case 'split-curtain':
+        return 'hero-fx-split-curtain-in';
+      case 'iris-reveal':
+        return 'hero-fx-iris-reveal-in';
+      case 'cube-3d':
+        return navDir >= 0 ? 'hero-fx-cube-3d-next' : 'hero-fx-cube-3d-prev';
+      case 'vertical-glide':
+        return navDir >= 0 ? 'hero-fx-vertical-glide-next' : 'hero-fx-vertical-glide-prev';
+      default:
+        return '';
+    }
+  };
+
+  const getOutgoingAnimClass = (): string => {
+    if (transitionEffect === 'parallax-curtain') return 'hero-fx-parallax-underlay';
+    if (transitionEffect === 'blur-dissolve') return 'hero-fx-blur-dissolve-out';
+    return '';
+  };
+
   return (
     <div
       className={`relative overflow-hidden select-none group/slider ${
@@ -226,6 +293,8 @@ export function SwipeablePhotoSlider({
         touchAction: 'pan-y',
         ...style,
       }}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -233,34 +302,101 @@ export function SwipeablePhotoSlider({
       onMouseDown={handleMouseDown}
       onClick={handleContainerClick}
     >
-      {/* Horizontal Sliding Track */}
-      <div
-        className="flex w-full h-full will-change-transform"
-        style={{
-          transform: `translate3d(calc(-${activeIdx * 100}% + ${dragOffset}px), 0, 0)`,
-          transition: isDragging ? 'none' : 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
-        }}
-      >
-        {validPhotos.map((src, idx) => {
-          const isNear =
-            Math.abs(idx - activeIdx) <= 1 ||
-            (activeIdx === 0 && idx === count - 1) ||
-            (activeIdx === count - 1 && idx === 0);
-
-          return (
-            <div key={`${src}-${idx}`} className="w-full h-full shrink-0 relative overflow-hidden">
+      {useStackedEffect ? (
+        /* Stacked GPU-Accelerated Effect Stage (9 Cinematic Transition Effects) */
+        <div
+          className="relative w-full h-full overflow-hidden bg-slate-950"
+          style={
+            isDragging && dragOffset !== 0
+              ? { transform: `translate3d(${dragOffset * 0.25}px, 0, 0)` }
+              : undefined
+          }
+        >
+          {prevIdx !== null && prevIdx !== activeIdx && validPhotos[prevIdx] && (
+            <div
+              key={`prev-${prevIdx}-${animSeq}`}
+              className={`absolute inset-0 z-0 overflow-hidden ${getOutgoingAnimClass()}`}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={src}
-                alt={idx === 0 ? alt : `${alt} ${idx + 1}`}
-                loading={isNear ? 'eager' : 'lazy'}
+                src={validPhotos[prevIdx]}
+                alt={`${alt} ${prevIdx + 1}`}
                 draggable={false}
                 className={`${imgClassName} pointer-events-none select-none`}
               />
             </div>
-          );
-        })}
-      </div>
+          )}
+
+          <div
+            key={`active-${activeIdx}-${transitionEffect}-${animSeq}`}
+            className={`absolute inset-0 z-[1] overflow-hidden will-change-transform ${
+              animSeq > 0 || transitionEffect === 'ken-burns' ? getIncomingAnimClass() : ''
+            }`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={validPhotos[activeIdx]}
+              alt={activeIdx === 0 ? alt : `${alt} ${activeIdx + 1}`}
+              loading="eager"
+              draggable={false}
+              className={`${imgClassName} pointer-events-none select-none`}
+            />
+          </div>
+
+          {/* Preload next slide seamlessly in background */}
+          {count > 1 && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={validPhotos[(activeIdx + 1) % count]}
+              alt=""
+              aria-hidden="true"
+              className="hidden"
+            />
+          )}
+        </div>
+      ) : (
+        /* Horizontal Sliding Track */
+        <div
+          className="flex w-full h-full will-change-transform"
+          style={{
+            transform: `translate3d(calc(-${activeIdx * 100}% + ${dragOffset}px), 0, 0)`,
+            transition: isDragging ? 'none' : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+        >
+          {validPhotos.map((src, idx) => {
+            const isNear =
+              Math.abs(idx - activeIdx) <= 1 ||
+              (activeIdx === 0 && idx === count - 1) ||
+              (activeIdx === count - 1 && idx === 0);
+
+            return (
+              <div key={`${src}-${idx}`} className="w-full h-full shrink-0 relative overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={src}
+                  alt={idx === 0 ? alt : `${alt} ${idx + 1}`}
+                  loading={isNear ? 'eager' : 'lazy'}
+                  draggable={false}
+                  className={`${imgClassName} pointer-events-none select-none`}
+                />
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Subtle Bottom Auto-Play Progress Bar */}
+      {autoPlayMs >= 1500 && count > 1 && !isHovered && !isDragging && (
+        <div className="absolute bottom-0 left-0 right-0 h-[3px] z-20 bg-white/15 pointer-events-none overflow-hidden">
+          <div
+            key={`bar-${activeIdx}-${transitionEffect}-${animSeq}`}
+            className="h-full w-full origin-left bg-white/80"
+            style={{
+              animation: `heroAutoPlayBar ${autoPlayMs}ms linear forwards`,
+            }}
+          />
+        </div>
+      )}
 
       {/* Custom Badge / Overlay Slot */}
       {children}

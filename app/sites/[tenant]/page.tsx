@@ -14,6 +14,7 @@ import {
 import PageViewTracker from '@/components/analytics/page-view-tracker';
 import HotelTemplateHome from '@/components/templates/hotel-template-home';
 import { HOTEL_WEBSITE_TEMPLATES } from '@/lib/hotel-templates';
+import { isValidHeroSlideEffect } from '@/lib/hero-animations';
 import { getBookingEngineUrl, resolveTenantPrefix } from '@/lib/booking-engine';
 import { resolveHotelSeo } from '@/lib/hotel-seo-highlights';
 import {
@@ -44,6 +45,7 @@ interface TenantPageProps {
     tc?: string;
     ff?: string;
     bs?: string;
+    as?: string;
   }>;
 }
 
@@ -141,6 +143,10 @@ export default async function TenantPage({ params, searchParams }: TenantPagePro
       ? query.bs
       : undefined;
 
+  const previewAs: HotelTheme['animation_style'] | undefined = isValidHeroSlideEffect(query?.as)
+    ? query.as
+    : undefined;
+
   const previewThemeOverride: HotelTheme | undefined = previewTpl
     ? {
         ...previewTpl.theme,
@@ -151,6 +157,7 @@ export default async function TenantPage({ params, searchParams }: TenantPagePro
         ...(cleanHex(query?.tc) ? { text_color: cleanHex(query.tc)! } : {}),
         ...(query?.ff ? { font_family: query.ff } : {}),
         ...(previewBs ? { button_style: previewBs } : {}),
+        ...(previewAs ? { animation_style: previewAs } : {}),
       }
     : undefined;
 
