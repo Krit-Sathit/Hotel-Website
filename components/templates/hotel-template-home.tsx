@@ -60,6 +60,7 @@ import {
 } from '@/lib/hotel-seo-highlights';
 import { deriveSurfacePalette, isDarkColor, withAlpha } from '@/lib/color-utils';
 import { resolveHeroSlideEffect } from '@/lib/hero-animations';
+import { getMediaPreviewImageUrl } from '@/lib/hero-media';
 import { SwipeablePhotoSlider, SwipeableLightbox } from '@/components/ui/swipeable-photo-slider';
 import TemplateBookingForm from './template-booking-form';
 import PromotionsSection from '@/components/sections/promotions-section';
@@ -176,7 +177,7 @@ export default function HotelTemplateHome({
       if (u && !list.includes(u) && list.length < 24) list.push(u);
     }
     for (const s of slides) {
-      const u = cleanImg(s.image_url);
+      const u = cleanImg(getMediaPreviewImageUrl(s.image_url));
       if (u && !list.includes(u) && list.length < 24) list.push(u);
     }
     for (const r of rooms) {
@@ -185,11 +186,21 @@ export default function HotelTemplateHome({
         if (u && !list.includes(u) && list.length < 24) list.push(u);
       }
     }
-    if (list.length === 0) return heroPhotos;
+    if (list.length === 0) {
+      return heroPhotos
+        .map((u) => getMediaPreviewImageUrl(u) || template.fallbackHeroImage)
+        .filter(Boolean);
+    }
     return list;
-  }, [gallery, slides, rooms, heroPhotos]);
+  }, [gallery, slides, rooms, heroPhotos, template.fallbackHeroImage]);
 
-  const currentHeroImg = heroPhotos[slideIdx % heroPhotos.length] || template.fallbackHeroImage;
+  const heroStillPhotos = useMemo(
+    () => heroPhotos.map((u) => getMediaPreviewImageUrl(u) || template.fallbackHeroImage),
+    [heroPhotos, template.fallbackHeroImage]
+  );
+
+  const currentHeroImg =
+    heroStillPhotos[slideIdx % heroStillPhotos.length] || template.fallbackHeroImage;
 
   useEffect(() => {
     if (!metadeeAutoPlay || heroPhotos.length <= 1) return;
@@ -226,11 +237,11 @@ export default function HotelTemplateHome({
       : [];
 
     const fallbackImg1 =
-      galleryPhotosPool[1] || heroPhotos[1] || galleryPhotosPool[0] || heroPhotos[0];
+      galleryPhotosPool[1] || heroStillPhotos[1] || galleryPhotosPool[0] || heroStillPhotos[0];
     const fallbackImg2 =
       galleryPhotosPool[2] ||
-      heroPhotos[2] ||
-      (galleryPhotosPool[0] !== fallbackImg1 ? galleryPhotosPool[0] : heroPhotos[0]);
+      heroStillPhotos[2] ||
+      (galleryPhotosPool[0] !== fallbackImg1 ? galleryPhotosPool[0] : heroStillPhotos[0]);
 
     const customFeatures: Array<{ title: string; desc: string; image_url?: string }> =
       Array.isArray(content.features) && content.features.length > 0

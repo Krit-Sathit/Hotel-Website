@@ -3,6 +3,105 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { HeroSlideEffectId } from '@/lib/hero-animations';
+import { parseHeroMedia } from '@/lib/hero-media';
+
+function SlideMediaContent({
+  src,
+  alt,
+  imgClassName,
+  isActive,
+  loading = 'eager',
+}: {
+  src: string;
+  alt: string;
+  imgClassName: string;
+  isActive: boolean;
+  loading?: 'eager' | 'lazy';
+}) {
+  const media = parseHeroMedia(src);
+
+  if (media.kind === 'youtube') {
+    return (
+      <div
+        className="relative w-full h-full overflow-hidden bg-slate-950"
+        style={{ containerType: 'size' }}
+      >
+        {/* Instant poster thumbnail underneath so there is zero black flash */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={media.thumbnailUrl}
+          alt={alt}
+          loading={loading}
+          draggable={false}
+          className={`${imgClassName} pointer-events-none select-none`}
+        />
+        {isActive && (
+          <iframe
+            src={media.embedUrl}
+            title={alt || 'Hotel Hero Video'}
+            allow="autoplay; encrypted-media; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
+            tabIndex={-1}
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none border-0 scale-[1.06]"
+            style={{
+              width: 'max(100cqw, 177.78cqh)',
+              height: 'max(100cqh, 56.25cqw)',
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
+  if (media.kind === 'vimeo') {
+    return (
+      <div
+        className="relative w-full h-full overflow-hidden bg-slate-950"
+        style={{ containerType: 'size' }}
+      >
+        {isActive && (
+          <iframe
+            src={media.embedUrl}
+            title={alt || 'Hotel Hero Video'}
+            allow="autoplay; fullscreen; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
+            tabIndex={-1}
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none border-0 scale-[1.06]"
+            style={{
+              width: 'max(100cqw, 177.78cqh)',
+              height: 'max(100cqh, 56.25cqw)',
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
+  if (media.kind === 'video') {
+    return (
+      <video
+        src={media.rawUrl}
+        autoPlay={isActive}
+        muted
+        loop
+        playsInline
+        preload={isActive ? 'auto' : 'metadata'}
+        className={`${imgClassName} pointer-events-none select-none`}
+      />
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={media.rawUrl}
+      alt={alt}
+      loading={loading}
+      draggable={false}
+      className={`${imgClassName} pointer-events-none select-none`}
+    />
+  );
+}
 
 export interface SwipeablePhotoSliderProps {
   photos: string[];
@@ -89,16 +188,21 @@ export function SwipeablePhotoSlider({
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
+  const activeSlideMedia = validPhotos[activeIdx] ? parseHeroMedia(validPhotos[activeIdx]) : null;
+  const activeIsVideo = Boolean(activeSlideMedia && activeSlideMedia.kind !== 'image');
+  const effectiveAutoPlayMs =
+    autoPlayMs >= 1500 ? (activeIsVideo ? Math.max(autoPlayMs, 15000) : autoPlayMs) : 0;
+
   // Smooth auto-play timer (pauses automatically on hover or active drag)
   useEffect(() => {
-    if (!autoPlayMs || autoPlayMs < 1500 || count <= 1 || isHovered || isDragging) {
+    if (!effectiveAutoPlayMs || count <= 1 || isHovered || isDragging) {
       return;
     }
     const timer = setInterval(() => {
       setIndex(activeIdx + 1);
-    }, autoPlayMs);
+    }, effectiveAutoPlayMs);
     return () => clearInterval(timer);
-  }, [autoPlayMs, count, isHovered, isDragging, activeIdx, setIndex]);
+  }, [effectiveAutoPlayMs, count, isHovered, isDragging, activeIdx, setIndex]);
 
   const gestureRef = useRef<{
     active: boolean;
@@ -364,12 +468,11 @@ export function SwipeablePhotoSlider({
               key={`prev-${prevIdx}-${animSeq}`}
               className={`absolute inset-0 z-0 overflow-hidden ${getOutgoingAnimClass()}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <SlideMediaContent
                 src={validPhotos[prevIdx]}
                 alt={`${alt} ${prevIdx + 1}`}
-                draggable={false}
-                className={`${imgClassName} pointer-events-none select-none`}
+                imgClassName={imgClassName}
+                isActive={false}
               />
             </div>
           )}
@@ -377,29 +480,32 @@ export function SwipeablePhotoSlider({
           <div
             key={`active-${activeIdx}-${transitionEffect}-${animSeq}`}
             className={`absolute inset-0 z-[1] overflow-hidden will-change-transform ${
-              animSeq > 0 || isContinuousMotionEffect ? getIncomingAnimClass() : ''
+              !activeIsVideo && (animSeq > 0 || isContinuousMotionEffect) ? getIncomingAnimClass() : ''
             }`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <SlideMediaContent
               src={validPhotos[activeIdx]}
               alt={activeIdx === 0 ? alt : `${alt} ${activeIdx + 1}`}
+              imgClassName={imgClassName}
+              isActive={true}
               loading="eager"
-              draggable={false}
-              className={`${imgClassName} pointer-events-none select-none`}
             />
           </div>
 
           {/* Preload next slide seamlessly in background */}
-          {count > 1 && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={validPhotos[(activeIdx + 1) % count]}
-              alt=""
-              aria-hidden="true"
-              className="hidden"
-            />
-          )}
+          {count > 1 && (() => {
+            const nextMedia = parseHeroMedia(validPhotos[(activeIdx + 1) % count]);
+            const preloadSrc =
+              nextMedia.kind === 'image'
+                ? nextMedia.rawUrl
+                : nextMedia.kind === 'youtube'
+                  ? nextMedia.thumbnailUrl
+                  : '';
+            return preloadSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={preloadSrc} alt="" aria-hidden="true" className="hidden" />
+            ) : null;
+          })()}
         </div>
       ) : (
         /* Horizontal Sliding Track */
@@ -418,13 +524,12 @@ export function SwipeablePhotoSlider({
 
             return (
               <div key={`${src}-${idx}`} className="w-full h-full shrink-0 relative overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <SlideMediaContent
                   src={src}
                   alt={idx === 0 ? alt : `${alt} ${idx + 1}`}
+                  imgClassName={imgClassName}
+                  isActive={idx === activeIdx}
                   loading={isNear ? 'eager' : 'lazy'}
-                  draggable={false}
-                  className={`${imgClassName} pointer-events-none select-none`}
                 />
               </div>
             );
@@ -433,13 +538,13 @@ export function SwipeablePhotoSlider({
       )}
 
       {/* Subtle Bottom Auto-Play Progress Bar */}
-      {autoPlayMs >= 1500 && count > 1 && !isHovered && !isDragging && (
+      {effectiveAutoPlayMs >= 1500 && count > 1 && !isHovered && !isDragging && (
         <div className="absolute bottom-0 left-0 right-0 h-[3px] z-20 bg-white/15 pointer-events-none overflow-hidden">
           <div
             key={`bar-${activeIdx}-${transitionEffect}-${animSeq}`}
             className="h-full w-full origin-left bg-white/80"
             style={{
-              animation: `heroAutoPlayBar ${autoPlayMs}ms linear forwards`,
+              animation: `heroAutoPlayBar ${effectiveAutoPlayMs}ms linear forwards`,
             }}
           />
         </div>

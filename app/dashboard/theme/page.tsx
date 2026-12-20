@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { HERO_SLIDE_EFFECTS, resolveHeroSlideEffect } from '@/lib/hero-animations';
+import { getMediaPreviewImageUrl } from '@/lib/hero-media';
 import { saveThemeSettingsAction } from '@/lib/db/actions';
 import {
   peekAdminBundle,
@@ -800,7 +801,7 @@ export default function ThemePage() {
   const blueprintPhotos = useMemo(() => {
     const list: string[] = [];
     for (const s of slides) {
-      const u = normalizeImg(s.image_url);
+      const u = normalizeImg(getMediaPreviewImageUrl(s.image_url));
       if (u && !list.includes(u)) list.push(u);
     }
     for (const r of rooms) {

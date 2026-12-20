@@ -9,11 +9,14 @@ import {
   ArrowDown,
   GripVertical,
   Image as ImageIcon,
+  Play,
+  Film,
   AlertCircle,
   CheckCircle,
 } from 'lucide-react';
 import { saveHeroSlidesAction } from '@/lib/db/actions';
 import { peekAdminBundle, loadAdminBundle, invalidateAdminCache } from '@/lib/admin-client-cache';
+import { parseHeroMedia } from '@/lib/hero-media';
 import type { HeroSlide } from '@/lib/db/mock-data';
 
 interface SlideEditorCardProps {
@@ -43,6 +46,9 @@ const SlideEditorCard = memo(function SlideEditorCard({
   onDropSlide,
   onDragEndSlide,
 }: SlideEditorCardProps) {
+  const media = parseHeroMedia(slide.image_url);
+  const isVideoSlide = media.kind !== 'image';
+
   return (
     <div
       onDragOver={(e) => onDragOverSlide(e, index)}
@@ -53,7 +59,7 @@ const SlideEditorCard = memo(function SlideEditorCard({
           : 'border-slate-800/60 hover:border-slate-750'
       }`}
     >
-      {/* Left Column: Image Preview & Sorting Actions (3 cols) */}
+      {/* Left Column: Image / Video Preview & Sorting Actions (3 cols) */}
       <div className="md:col-span-3 flex flex-col justify-between items-center gap-4">
         <div
           draggable
@@ -62,7 +68,46 @@ const SlideEditorCard = memo(function SlideEditorCard({
           title="ลากเพื่อสลับลำดับสไลด์ (Drag to reorder)"
           className="relative w-full aspect-[16/10] bg-slate-950 rounded-lg overflow-hidden border border-slate-800 flex items-center justify-center text-slate-600 cursor-grab active:cursor-grabbing"
         >
-          {slide.image_url ? (
+          {media.kind === 'youtube' ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={media.thumbnailUrl}
+                alt="YouTube video preview"
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                className="w-full h-full object-cover pointer-events-none"
+              />
+              <div className="absolute inset-0 bg-black/25 flex items-center justify-center pointer-events-none">
+                <div className="w-10 h-10 rounded-full bg-red-600/95 text-white flex items-center justify-center shadow-lg">
+                  <Play className="w-4 h-4 fill-white ml-0.5" />
+                </div>
+              </div>
+              <div className="absolute bottom-2 right-2 bg-red-600 text-white text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider shadow">
+                YouTube Video
+              </div>
+            </>
+          ) : media.kind === 'vimeo' ? (
+            <div className="w-full h-full bg-slate-900 flex flex-col items-center justify-center gap-1.5 text-sky-400 pointer-events-none">
+              <Film className="w-7 h-7" />
+              <span className="text-[10px] font-bold uppercase tracking-wider">Vimeo Video</span>
+            </div>
+          ) : media.kind === 'video' ? (
+            <>
+              <video
+                src={media.rawUrl}
+                muted
+                loop
+                autoPlay
+                playsInline
+                className="w-full h-full object-cover pointer-events-none"
+              />
+              <div className="absolute bottom-2 right-2 bg-indigo-600 text-white text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wider shadow">
+                MP4 Video
+              </div>
+            </>
+          ) : slide.image_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={slide.image_url}
@@ -119,13 +164,23 @@ const SlideEditorCard = memo(function SlideEditorCard({
 
       {/* Right Column: Slide Text Inputs (9 cols) */}
       <div className="md:col-span-9 grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
-        {/* Image URL */}
+        {/* Image or Video URL */}
         <div className="md:col-span-2 space-y-1">
-          <label className="text-[9px] text-slate-450 uppercase font-bold tracking-wider">Slide Image URL</label>
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-[9px] text-slate-450 uppercase font-bold tracking-wider">
+              Slide Image or Video URL (Image / YouTube / Vimeo / MP4)
+            </label>
+            {isVideoSlide && (
+              <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                ✓ ตรวจพบวิดีโอ ({media.kind.toUpperCase()}) • เล่นอัตโนมัติเต็มจอ
+              </span>
+            )}
+          </div>
           <input
             type="text"
             value={slide.image_url}
             onChange={(e) => onFieldChange(index, 'image_url', e.target.value)}
+            placeholder="วางลิงก์รูปภาพ, YouTube (youtube.com/watch?v=... หรือ youtu.be/...), Vimeo หรือ .mp4"
             className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-xs text-slate-200 outline-none focus:border-accent"
             required
           />
@@ -481,7 +536,7 @@ export default function HeroPage() {
       <div className="p-4 bg-slate-900/50 border border-slate-850 rounded-lg flex items-start gap-2.5 text-[10px] text-slate-500 leading-relaxed">
         <AlertCircle className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
         <span>
-          For the best high-performance visual aesthetics, we recommend using compressed WebP images with a 16:9 ratio and a width of 1920px. Adjusting overlay opacity helps guarantee high typography readability.
+          รองรับทั้งรูปภาพ (แนะนำ WebP ขนาด 1920px อัตราส่วน 16:9) และวิดีโอแบนเนอร์จาก YouTube (youtube.com / youtu.be / Shorts), Vimeo หรือลิงก์ไฟล์วิดีโอตรง (.mp4 / .webm) โดยวิดีโอจะเล่นอัตโนมัติแบบปิดเสียงและวนลูปเต็มจอ
         </span>
       </div>
     </div>
