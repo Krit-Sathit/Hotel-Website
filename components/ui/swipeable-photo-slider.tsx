@@ -273,6 +273,46 @@ export function SwipeablePhotoSlider({
         return navDir >= 0 ? 'hero-fx-cube-3d-next' : 'hero-fx-cube-3d-prev';
       case 'vertical-glide':
         return navDir >= 0 ? 'hero-fx-vertical-glide-next' : 'hero-fx-vertical-glide-prev';
+      case 'diagonal-wipe':
+        return 'hero-fx-diagonal-wipe-in';
+      case 'diamond-bloom':
+        return 'hero-fx-diamond-bloom-in';
+      case 'cinema-bars':
+        return 'hero-fx-cinema-bars-in';
+      case 'zoom-in-punch':
+        return 'hero-fx-zoom-in-punch';
+      case 'flip-x-3d':
+        return 'hero-fx-flip-x-3d-in';
+      case 'card-stack':
+        return 'hero-fx-card-stack-in';
+      case 'pan-left-zoom':
+        return 'hero-fx-pan-left-zoom';
+      case 'pan-right-zoom':
+        return 'hero-fx-pan-right-zoom';
+      case 'skew-glide':
+        return navDir >= 0 ? 'hero-fx-skew-glide-next' : 'hero-fx-skew-glide-prev';
+      case 'rotate-zoom':
+        return 'hero-fx-rotate-zoom-in';
+      case 'flash-exposure':
+        return 'hero-fx-flash-exposure-in';
+      case 'vintage-warm':
+        return 'hero-fx-vintage-warm-in';
+      case 'noir-to-color':
+        return 'hero-fx-noir-to-color-in';
+      case 'spotlight-corner':
+        return 'hero-fx-spotlight-corner-in';
+      case 'bottom-rise-fade':
+        return 'hero-fx-bottom-rise-fade-in';
+      case 'top-drop-curtain':
+        return 'hero-fx-top-drop-curtain-in';
+      case 'bottom-wipe-up':
+        return 'hero-fx-bottom-wipe-up-in';
+      case 'bounce-settle':
+        return navDir >= 0 ? 'hero-fx-bounce-settle-next' : 'hero-fx-bounce-settle-prev';
+      case 'prism-shift':
+        return 'hero-fx-prism-shift-in';
+      case 'breathing-pulse':
+        return 'hero-fx-breathing-pulse';
       default:
         return '';
     }
@@ -281,8 +321,15 @@ export function SwipeablePhotoSlider({
   const getOutgoingAnimClass = (): string => {
     if (transitionEffect === 'parallax-curtain') return 'hero-fx-parallax-underlay';
     if (transitionEffect === 'blur-dissolve') return 'hero-fx-blur-dissolve-out';
+    if (transitionEffect === 'card-stack') return 'hero-fx-card-stack-out';
     return '';
   };
+
+  const isContinuousMotionEffect =
+    transitionEffect === 'ken-burns' ||
+    transitionEffect === 'pan-left-zoom' ||
+    transitionEffect === 'pan-right-zoom' ||
+    transitionEffect === 'breathing-pulse';
 
   return (
     <div
@@ -330,7 +377,7 @@ export function SwipeablePhotoSlider({
           <div
             key={`active-${activeIdx}-${transitionEffect}-${animSeq}`}
             className={`absolute inset-0 z-[1] overflow-hidden will-change-transform ${
-              animSeq > 0 || transitionEffect === 'ken-burns' ? getIncomingAnimClass() : ''
+              animSeq > 0 || isContinuousMotionEffect ? getIncomingAnimClass() : ''
             }`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

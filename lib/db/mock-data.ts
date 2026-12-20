@@ -39,6 +39,7 @@ import {
   deleteSupabaseMediaItem
 } from './supabase-client';
 import { extractLatLng, normalizeMapEmbedUrl } from '@/lib/map-utils';
+import type { HeroSlideEffectId } from '@/lib/hero-animations';
 
 // Define TS Interfaces for our database schema
 export interface HotelTheme {
@@ -54,19 +55,7 @@ export interface HotelTheme {
   dark_mode: boolean;
   header_layout: 'centered' | 'minimal' | 'luxury';
   footer_layout: 'simple' | 'luxury' | 'columns';
-  animation_style:
-    | 'fade'
-    | 'slide'
-    | 'none'
-    | 'ken-burns'
-    | 'crossfade'
-    | 'parallax-curtain'
-    | 'zoom-out-fade'
-    | 'blur-dissolve'
-    | 'split-curtain'
-    | 'iris-reveal'
-    | 'cube-3d'
-    | 'vertical-glide';
+  animation_style: 'fade' | 'none' | HeroSlideEffectId;
 }
 
 export interface Hotel {

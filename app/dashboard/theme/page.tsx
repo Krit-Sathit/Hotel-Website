@@ -1267,18 +1267,25 @@ export default function ThemePage() {
           </div>
         </div>
 
-        {/* Hero Banner Slide Effects — 10 Selectable Luxury Styles */}
+        {/* Hero Banner Slide Effects — 30 Selectable Luxury Styles */}
         <div className="pt-3 border-t border-slate-100 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-500" />
               <span className="text-xs font-bold text-slate-800">
-                ลูกเล่นสไลด์แบนเนอร์ (เลือกได้ 10 แบบ — เล่นอัตโนมัติพร้อมพรีวิวสดทันที)
+                ลูกเล่นสไลด์แบนเนอร์ (เลือกได้ {HERO_SLIDE_EFFECTS.length} แบบ — เล่นอัตโนมัติพร้อมพรีวิวสดทันที)
               </span>
             </div>
             <span className="text-[11px] font-semibold text-slate-500">
               กำลังเลือก:{' '}
               <strong className="text-slate-900">
+                {
+                  (
+                    HERO_SLIDE_EFFECTS.find(
+                      (e) => e.id === resolveHeroSlideEffect(theme.animation_style)
+                    ) || HERO_SLIDE_EFFECTS[0]
+                  ).number
+                }.{' '}
                 {
                   (
                     HERO_SLIDE_EFFECTS.find(
@@ -1290,7 +1297,7 @@ export default function ThemePage() {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 max-h-[260px] overflow-y-auto pr-1">
             {HERO_SLIDE_EFFECTS.map((fx) => {
               const isSelected = resolveHeroSlideEffect(theme.animation_style) === fx.id;
               return (
