@@ -35,11 +35,11 @@ const nextConfig: NextConfig = {
         destination: `${supabaseOrigin}/storage/v1/object/public/:path*`,
       },
       {
-        source: '/:tenant(the-par-phuket|theparphuket|hotel-a|hotel-b|phuket-airport-villa|a-n-residence-patong|cozy-donmueang-hotel)',
+        source: '/:tenant(the-par-phuket|theparphuket|hotel-a|hotel-b|phuket-airport-villa|a-n-residence-patong|cozy-donmueang-hotel|rawanda-resort)',
         destination: '/sites/:tenant',
       },
       {
-        source: '/:tenant(the-par-phuket|theparphuket|hotel-a|hotel-b|phuket-airport-villa|a-n-residence-patong|cozy-donmueang-hotel)/:path*',
+        source: '/:tenant(the-par-phuket|theparphuket|hotel-a|hotel-b|phuket-airport-villa|a-n-residence-patong|cozy-donmueang-hotel|rawanda-resort)/:path*',
         destination: '/sites/:tenant/:path*',
       },
     ];

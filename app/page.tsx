@@ -25,6 +25,8 @@ export default async function PlatformLandingPage() {
     'www.annpatong.com': 'a-n-residence-patong',
     'cozydmk.com': 'cozy-donmueang-hotel',
     'www.cozydmk.com': 'cozy-donmueang-hotel',
+    'rawandahotel.com': 'rawanda-resort',
+    'www.rawandahotel.com': 'rawanda-resort',
   };
 
   const matchedSlug = DOMAIN_TO_SLUG[host] || DOMAIN_TO_SLUG[normalizedHost];
@@ -51,6 +53,9 @@ export default async function PlatformLandingPage() {
     }
     if (host.includes('cozydmk')) {
       redirect('/sites/cozy-donmueang-hotel');
+    }
+    if (host.includes('rawandahotel') || host.includes('rawanda')) {
+      redirect('/sites/rawanda-resort');
     }
     if (host.includes('thepar') || host.includes('the-par')) {
       redirect('/sites/the-par-phuket');

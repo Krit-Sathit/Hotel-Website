@@ -782,6 +782,8 @@ const FLOWSTAY_LEGACY_ALIASES: Record<string, string> = {
   'www.annpatong.com': 'a-n-residence-patong',
   'cozydmk.com': 'cozy-donmueang-hotel',
   'www.cozydmk.com': 'cozy-donmueang-hotel',
+  'rawandahotel.com': 'rawanda-resort',
+  'www.rawandahotel.com': 'rawanda-resort',
 };
 
 const NON_FLOWSTAY_KEYS = new Set([
@@ -958,7 +960,15 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
   const isAnnPatong =
     normSlug === 'anresidencepatong' || normSlug === 'anresidencepatongphuket';
   const isCozyDmk = normSlug === 'cozydonmueanghotel' || normSlug === 'cozydmk';
+  const isRawanda = normSlug === 'rawandaresort' || normSlug === 'rawandahotel';
   const isPhuketAirportVilla = normSlug === 'phuketairportvilla';
+  const sanitizeCustomDomain = (raw?: string | null): string | null => {
+    const clean = String(raw || '')
+      .trim()
+      .replace(/^https?:\/\//i, '')
+      .replace(/\/+.*$/, '');
+    return /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(clean) ? clean : null;
+  };
   const PHUKET_AIRPORT_VILLA_EXACT_MAP_URL =
     'https://maps.google.com/maps?q=8.09503,98.31231&z=17&output=embed';
   const isStalePavCoords = (rawUrl?: string | null): boolean => {
@@ -998,7 +1008,9 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
     ? 'www.annpatong.com'
     : isCozyDmk
     ? 'www.cozydmk.com'
-    : hotel.custom_domain;
+    : isRawanda
+    ? 'www.rawandahotel.com'
+    : sanitizeCustomDomain(hotel.custom_domain);
   const fallbackLogoUrl = isAnnPatong
     ? '/brands/annpatong-logo.png'
     : isCozyDmk
@@ -1024,7 +1036,7 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
       ...hotel,
       logo_url: hotel.logo_url || fallbackLogoUrl,
       favicon_url: hotel.favicon_url || fallbackFaviconUrl,
-      custom_domain: hotel.custom_domain || fallbackCustomDomain,
+      custom_domain: sanitizeCustomDomain(hotel.custom_domain) || fallbackCustomDomain,
       google_map_url: resolveVerifiedMapUrl(hotel.google_map_url, undefined, hotel.address),
       theme: cozyBrandTheme ? { ...hotel.theme, ...cozyBrandTheme } : hotel.theme,
     };
@@ -1088,9 +1100,9 @@ async function applyHotelThemeOverride(hotel: Hotel): Promise<Hotel> {
     address: nextAddress,
     google_map_url: nextMapUrl,
     custom_domain:
-      override.custom_domain && String(override.custom_domain).trim()
-        ? String(override.custom_domain).trim()
-        : hotel.custom_domain || fallbackCustomDomain,
+      sanitizeCustomDomain(override.custom_domain) ||
+      sanitizeCustomDomain(hotel.custom_domain) ||
+      fallbackCustomDomain,
     social_links: mergedSocials,
     theme: resolvedTheme,
     homepage_layout:
