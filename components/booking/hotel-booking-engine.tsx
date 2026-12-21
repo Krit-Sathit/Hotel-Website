@@ -903,11 +903,23 @@ export default function HotelBookingEngine({
                                     .replace(/\s*[-–—]?\s*non[\s-]?refundable\s*/gi, '')
                                     .replace(/\s*\(\s*non[\s-]?refundable\s*\)\s*/gi, '')
                                     .trim() || rawPlanTitle;
-                                const isNonRefundable =
+                                const isPolicyNonRefundable =
                                   cancelPolicy?.type === 'non_refundable' ||
                                   /non[\s-]?refundable/i.test(`${plan.name || ''} ${plan.nameEn || ''}`);
                                 const refundDays = Number(cancelPolicy?.refundDays ?? 14) || 14;
-                                const deadlineDateStr = formatDeadlineBeforeCheckIn(checkIn, refundDays);
+                                const isDeadlinePassed = (() => {
+                                  if (!checkIn) return false;
+                                  const ci = new Date(`${String(checkIn).slice(0, 10)}T00:00:00`);
+                                  if (Number.isNaN(ci.getTime())) return false;
+                                  const dl = new Date(ci.getTime() - refundDays * 86400000);
+                                  const todayStart = new Date();
+                                  todayStart.setHours(0, 0, 0, 0);
+                                  return dl.getTime() < todayStart.getTime();
+                                })();
+                                const isNonRefundable = isPolicyNonRefundable || isDeadlinePassed;
+                                const deadlineDateStr = isNonRefundable
+                                  ? null
+                                  : formatDeadlineBeforeCheckIn(checkIn, refundDays);
                                 const displayPromoName = isTh
                                   ? plan.promoName || plan.promoNameEn
                                   : plan.promoNameEn || plan.promoName;
