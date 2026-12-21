@@ -886,7 +886,24 @@ export default function HotelBookingEngine({
                           {/* Rate Plans List */}
                           {room.ratePlans && room.ratePlans.length > 0 && (
                             <div className="mt-4 pt-3 border-t border-slate-100 divide-y divide-slate-100">
-                              {room.ratePlans.map((plan: RatePlanOption) => {
+                              {(() => {
+                                const todayStart = new Date();
+                                todayStart.setHours(0, 0, 0, 0);
+                                const isPlanExpiredFlexible = (p: RatePlanOption) => {
+                                  const cp = p.cancellationPolicy;
+                                  const policyNonRef =
+                                    cp?.type === 'non_refundable' ||
+                                    /non[\s-]?refundable/i.test(`${p.name || ''} ${p.nameEn || ''}`);
+                                  if (policyNonRef || !checkIn) return false;
+                                  const rDays = Number(cp?.refundDays ?? 14) || 14;
+                                  const ci = new Date(`${String(checkIn).slice(0, 10)}T00:00:00`);
+                                  if (Number.isNaN(ci.getTime())) return false;
+                                  const dl = new Date(ci.getTime() - rDays * 86400000);
+                                  return dl.getTime() < todayStart.getTime();
+                                };
+                                const activePlans = room.ratePlans.filter((p: RatePlanOption) => !isPlanExpiredFlexible(p));
+                                const visibleRatePlans = activePlans.length > 0 ? activePlans : room.ratePlans;
+                                return visibleRatePlans.map((plan: RatePlanOption) => {
                                 const hasDiscount =
                                   plan.discountPct && plan.originalPrice > plan.price;
                                 const cancelPolicy = plan.cancellationPolicy;
@@ -1062,7 +1079,8 @@ export default function HotelBookingEngine({
                                     </div>
                                   </div>
                                 );
-                              })}
+                                });
+                              })()}
                             </div>
                           )}
                         </div>
